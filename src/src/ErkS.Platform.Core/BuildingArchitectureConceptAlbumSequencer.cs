@@ -219,6 +219,16 @@ public static class BuildingArchitectureConceptAlbumSequencer
         IReadOnlyList<ProjectBuildingGroup>? buildingGroups = null,
         IReadOnlyDictionary<string, string>? sheetBuildingAssignments = null)
     {
+        // 🔴 ART-07, 2026-12-03: an urban-planning album is built in the order
+        // its pages are stored (AlbumBuilder.CreateSourceOrderedRequest), and
+        // that order is the one each source sent - the reconciliation puts a
+        // source's pages in its package order. Ranking them by building page
+        // type here moved «Ногоон байгууламж» and «Хог хаягдлын менежмент» in
+        // front of their own location every time the album was shown, and the
+        // location's sub-cover went with them.
+        if (KeepsStoredOrder(definition))
+            return pages.ToList();
+
         return Create(
                 definition,
                 pages,
@@ -231,6 +241,14 @@ public static class BuildingArchitectureConceptAlbumSequencer
             .Select(item => item.Page)
             .ToList();
     }
+
+    /// <summary>
+    /// True for an album whose stored page order is the order it is built in,
+    /// which this sequencer must therefore never rearrange.
+    /// </summary>
+    public static bool KeepsStoredOrder(AlbumDefinition definition) =>
+        ProjectTypes.UrbanPlanning.UrbanPlanningAlbumTemplate.IsUrbanPlanningTemplate(
+            definition.TemplateId);
 
     /// <summary>
     /// Applies authoritative package/PDF order only to the source whose package
@@ -247,6 +265,9 @@ public static class BuildingArchitectureConceptAlbumSequencer
         IReadOnlyDictionary<string, string>? sheetBuildingAssignments = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(authoritativeSourceId);
+        if (KeepsStoredOrder(definition))
+            return pages.ToList();
+
         return Create(
                 definition,
                 pages,
