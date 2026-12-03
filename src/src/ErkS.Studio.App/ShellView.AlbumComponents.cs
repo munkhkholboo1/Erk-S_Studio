@@ -356,6 +356,7 @@ internal sealed partial class ShellView
         StudioCanonicalAlbumComponentSlotPolicy.PlaceNewComponents(
             merged.Values.OrderBy(item => item.PageNumbers.DefaultIfEmpty(int.MaxValue).Min()).ToList(),
             item => existingByCode.ContainsKey(item.Code));
+        StudioUrbanLocationSubCoverOrderPolicy.Apply(merged.Values.ToList());
         List<StudioCloudAlbumSection> manifest = merged.Values
             .OrderBy(item => item.Order)
             .ThenBy(item => item.PageNumbers.FirstOrDefault())
