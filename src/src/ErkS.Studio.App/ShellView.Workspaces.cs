@@ -918,10 +918,20 @@ internal sealed partial class ShellView
             return;
         }
 
+        await RemoveDesignSourceAsync(source);
+    }
+
+    /// <summary>
+    /// «Эх үүсвэр хасах» for one source - the button's work, also the bridge's «remove-source»
+    /// (STU-BRIDGE: a bridge action calls exactly the function its button does). The number of
+    /// album pages unlinked, or null when the removal was refused (the reason is in the status).
+    /// </summary>
+    private async Task<int?> RemoveDesignSourceAsync(ProjectDesignSource source)
+    {
         if (!CanEditLocalSource(source))
         {
             SetStatus("Энэ эх үүсвэрийг зөвхөн үүсгэсэн хэрэглэгч салгах эсвэл солих эрхтэй.");
-            return;
+            return null;
         }
 
         string currentOwner = (account.Current?.Email ?? "").Trim().ToLowerInvariant();
@@ -947,7 +957,7 @@ internal sealed partial class ShellView
                 "Cloud Sync хийж registry mirror-оо шинэчлээд дахин оролдоно уу. " +
                 "Локал бүртгэл, альбумын хуудас болон эх файл өөрчлөгдөөгүй. " +
                 "[reason: source_removal_registry_not_exact]");
-            return;
+            return null;
         }
 
         if (cloudLinked)
@@ -980,7 +990,7 @@ internal sealed partial class ShellView
                     $"Эх үүсвэр болон {cloudRemovedPageCount} локал альбумын хуудас хасагдлаа. " +
                     "Cloud retire хүсэлт pending хэвээр; дараагийн Sync серверт дамжуулна. " +
                     "Эх файл, хүлээн авсан PDF-үүд хэвээр үлдсэн.");
-                return;
+                return cloudRemovedPageCount;
             }
 
             StudioOperationContext removalContext =
@@ -1014,14 +1024,14 @@ internal sealed partial class ShellView
                     SetStatus(
                         $"Эх үүсвэр болон {cloudRemovedPageCount} локал альбумын хуудас хасагдаж, " +
                         "Cloud registry retire баталгаажлаа. Эх файл, хүлээн авсан PDF-үүд хэвээр үлдсэн.");
-                    return;
+                    return cloudRemovedPageCount;
                 }
 
                 SetStatus(
                     $"Эх үүсвэр болон {cloudRemovedPageCount} локал альбумын хуудас хасагдлаа. " +
                     "Cloud retire баталгаажаагүй тул хүсэлт pending хэвээр; дараагийн Sync idempotent байдлаар дахин оролдоно: " +
                     remoteResult.Error?.Message);
-                return;
+                return cloudRemovedPageCount;
             }
             catch (StudioOperationContextChangedException)
             {
@@ -1029,7 +1039,7 @@ internal sealed partial class ShellView
                     "Source retire сервер дээр баталгаажсан байж болох боловч нээлттэй төсөл/бүртгэл солигдсон. " +
                     "Локал эх үүсвэр аль хэдийн хасагдсан бөгөөд анхны төсөл дээр Sync хийхэд pending хүсэлт idempotent байдлаар дуусна. " +
                     "[reason: source_removal_context_changed]");
-                return;
+                return cloudRemovedPageCount;
             }
             finally
             {
@@ -1044,6 +1054,7 @@ internal sealed partial class ShellView
         SetStatus(
             $"Эх үүсвэрийн бүртгэл болон {removedPageCount} альбумын хуудасны холбоосыг хаслаа: " +
             $"{source.DisplayName}. Эх файл, хүлээн авсан PDF-үүд хэвээр үлдсэн.");
+        return removedPageCount;
     }
 
     private async Task<int> ProcessPendingDesignSourceRemovalsAsync(

@@ -48,6 +48,7 @@ Studio суусан бүх машин дээр (репогүй ч) ижил за
 | `sync` | Cloud товч + «Sync хийх» | `confirm=true` |
 | `add-source` | «Эх үүсвэр нэмэх»: нээлттэй төсөлд эх үүсвэр бүртгэнэ — товчтой ижил функц. AutoCAD/Revit/CGA нь PFA/PFR холбогдохыг хүлээнэ, PDF импортлогдоно; нэг файлыг хоёр удаа нэмэхгүй. Эх файлыг дараа нь `relink-source`-оор солино. | `kind=autocad\|revit\|citygen\|pdf\|folder\|erkscad path=<эх файл> [name=] [purpose=general-plan] [owner=]` |
 | `relink-source` | «Эх файлыг солих» | `source=<id/нэр> path=<файл>` |
+| `remove-source` | «Эх үүсвэр хасах»: товчны функц (cloud төсөлд registry retire хамт); эх файл, хүлээн авсан PDF хэвээр. Хариуд `removedPageCount`. | `source=<id/нэр> confirm=true` |
 | `import-front-matter` | «ЕХ мэдээлэл» › ноорог оруулах + хадгалах | `file=<.md>` |
 | `album-save` | «PDF хадгалах» › «Бүтэн форматаар» / «A3-аар хуваасан» (Sheet Splitter-ийн дүрэм: A3 модуль, 12 мм зурвас, A4 сүүл) | `format=full\|split path=<.pdf>` |
 | `project-info` | «Төслийн мэдээлэл» › Засварлах → Хадгалах: булангийн хүснэгтийн «ЕГ шифр», «ТГ шифр»; аргументгүй бол одоогийн утга | `[general-cipher=] [technical-cipher=]` |

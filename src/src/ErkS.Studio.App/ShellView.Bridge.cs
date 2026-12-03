@@ -191,6 +191,8 @@ internal sealed partial class ShellView
                 return BridgeAddSource(request);
             case "relink-source":
                 return BridgeRelinkSource(request);
+            case "remove-source":
+                return await BridgeRemoveSourceAsync(request);
             case "import-front-matter":
                 return BridgeImportFrontMatter(request);
             case "album-save":
@@ -511,6 +513,37 @@ internal sealed partial class ShellView
         return RelinkNativeSource(source, authority.OwnerEmail, path)
             ? StudioBridgeProtocol.Accept(request.Id, new { source = source.Id, path = source.NativeDocumentPath }, statusText.Text)
             : StudioBridgeProtocol.Refuse(request.Id, "relink_refused", statusText.Text);
+    }
+
+    /// <summary>
+    /// «Эх үүсвэр хасах»: the button's own function (RemoveDesignSourceAsync); confirm=true stands for
+    /// the person pressing it. The source's file and the PDFs received stay on disk, as with the button.
+    /// </summary>
+    private async Task<StudioBridgeResponse> BridgeRemoveSourceAsync(StudioBridgeRequest request)
+    {
+        if (!state.HasOpenProject)
+            return StudioBridgeProtocol.Refuse(request.Id, "no_project", "Төсөл нээгдээгүй байна.");
+        string? key = request.Arg("source");
+        if (string.IsNullOrWhiteSpace(key))
+            return StudioBridgeProtocol.Refuse(request.Id, "bad_request", "source=<id эсвэл нэр> заана уу.");
+        if (!string.Equals(request.Arg("confirm"), "true", StringComparison.OrdinalIgnoreCase))
+            return StudioBridgeProtocol.Refuse(request.Id, "confirm_required", "Эх үүсвэрийг төслөөс хасна: «confirm=true» гэж баталгаажуулна уу.");
+        ProjectDesignSource[] matches = state.Project.Sources
+            .Where(item => item.Id.Equals(key.Trim(), StringComparison.OrdinalIgnoreCase) ||
+                           item.Name.Equals(key.Trim(), StringComparison.OrdinalIgnoreCase))
+            .ToArray();
+        if (matches.Length == 0)
+            return StudioBridgeProtocol.Refuse(request.Id, "source_not_found", "Эх үүсвэр олдсонгүй: " + key);
+        if (matches.Length > 1)
+            return StudioBridgeProtocol.Refuse(request.Id, "source_ambiguous", "Ижил нэртэй хэд хэдэн эх үүсвэр байна — id-аар заана уу: " + string.Join(", ", matches.Select(item => item.Id)));
+        if (!EnsureProjectContentPermission())
+            return StudioBridgeProtocol.Refuse(request.Id, "forbidden", statusText.Text);
+
+        ProjectDesignSource source = matches[0];
+        int? removed = await RemoveDesignSourceAsync(source);
+        return removed is { } removedPageCount
+            ? StudioBridgeProtocol.Accept(request.Id, new { source = source.Id, name = source.Name, removedPageCount }, statusText.Text)
+            : StudioBridgeProtocol.Refuse(request.Id, "remove_refused", statusText.Text);
     }
 
     /// <summary>«Харагдах байдал»: every image of the source - id, name, file, linked source, in the album or not.</summary>
