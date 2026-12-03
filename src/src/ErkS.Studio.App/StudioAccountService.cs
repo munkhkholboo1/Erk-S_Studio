@@ -1560,6 +1560,17 @@ internal sealed class StudioAccountService :
             cancellationToken).ConfigureAwait(true);
     }
 
+    /// <summary>
+    /// The largest canonical album PDF Studio will download - the same ceiling the server puts on
+    /// the album it stores (CloudEraProjectFileStore albumMaxBytes, 512 MB).
+    /// </summary>
+    /// <remarks>
+    /// 🔴 ART-07, 2026-12-03: this read 250 MB while the server accepts 512. The server merged R5
+    /// (93 pages, 413 MB) and every Sync after it stopped on downloading the revision it had just
+    /// made, so the album could never come back to the device that sent it.
+    /// </remarks>
+    internal const long MaxAlbumRevisionPdfBytes = 512L * 1024L * 1024L;
+
     public async Task DownloadAlbumRevisionPdfAsync(
         StudioCloudAlbumRevision revision,
         string destinationPath,
@@ -1588,8 +1599,8 @@ internal sealed class StudioAccountService :
         string contentType = response.Content.Headers.ContentType?.MediaType ?? "";
         if (!contentType.Equals("application/pdf", StringComparison.OrdinalIgnoreCase))
             throw new StudioAccountException("Cloud ERA album revision PDF биш content type буцаалаа.");
-        if (response.Content.Headers.ContentLength > 250L * 1024L * 1024L)
-            throw new StudioAccountException("Cloud ERA album revision PDF 250 MB-аас том байна.");
+        if (response.Content.Headers.ContentLength > MaxAlbumRevisionPdfBytes)
+            throw new StudioAccountException("Cloud ERA album revision PDF 512 MB-аас том байна.");
 
         await using Stream source = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(true);
         await ReplaceDownloadedFileAsync(
