@@ -685,24 +685,58 @@ public sealed partial class PdfSharpAlbumWriter : IAlbumPdfWriter
         // sheet name and the resolved sheet scale. Sheet number stays in the
         // corner table family.
         gfx.DrawRectangle(borderPen, rect);
-        string scale = string.IsNullOrWhiteSpace(buildPage.Sheet.Entry.ScaleText)
-            ? "1:100"
-            : buildPage.Sheet.Entry.ScaleText.Trim();
-        if (!scale.StartsWith("M", StringComparison.OrdinalIgnoreCase) &&
-            !scale.StartsWith("М", StringComparison.OrdinalIgnoreCase))
+
+        // Owner rule (2026-12-03): the name in capitals, 4 mm high, followed by
+        // «/ Масштаб 1:5000 /» on every sheet that carries a drawing scale. A sheet
+        // without one shows its name alone - the old «M 1:100» default was invented.
+        string text = SheetNameStripText.Compose(
+            buildPage.Title,
+            buildPage.Sheet.Entry.ScaleText);
+        double padding = Mm(1.5);
+        var inner = new XRect(
+            rect.Left + padding,
+            rect.Top + padding,
+            rect.Width - padding * 2,
+            rect.Height - padding * 2);
+        DrawSingleLineStripText(gfx, text, inner, SheetNameStripText.TextHeightMm);
+    }
+
+    /// <summary>
+    /// One line at the printed height, shrunk only when it would not fit the strip; a name too
+    /// long even at the smallest legible height falls back to wrapping.
+    /// </summary>
+    private static void DrawSingleLineStripText(
+        XGraphics gfx,
+        string text,
+        XRect rect,
+        double printedTextHeightMm)
+    {
+        const double minimumHeightMm = 2.0;
+        if (string.IsNullOrWhiteSpace(text) || rect.Width <= 0 || rect.Height <= 0)
+            return;
+
+        XFont font = CreateCoverFont(printedTextHeightMm, false, WorkingDrawingFontName);
+        double width = gfx.MeasureString(text, font).Width;
+        double heightMm = printedTextHeightMm;
+        if (width > rect.Width)
         {
-            scale = $"M {scale}";
+            heightMm = printedTextHeightMm * rect.Width / width * 0.98;
+            if (heightMm < minimumHeightMm)
+            {
+                DrawWrappedCoverText(
+                    gfx,
+                    text,
+                    rect,
+                    minimumHeightMm,
+                    false,
+                    XStringFormats.CenterRight,
+                    WorkingDrawingFontName);
+                return;
+            }
+            font = CreateCoverFont(heightMm, false, WorkingDrawingFontName);
         }
 
-        double padding = Mm(1.5);
-        DrawWrappedCoverText(
-            gfx,
-            buildPage.Title,
-            new XRect(rect.Left + padding, rect.Top + padding, rect.Width - padding * 2, rect.Height - padding * 2),
-            2.5,
-            false,
-            XStringFormats.TopRight,
-            WorkingDrawingFontName);
+        gfx.DrawString(text, font, XBrushes.Black, rect, XStringFormats.CenterRight);
     }
 
     private static void DrawEtalonGrid(
