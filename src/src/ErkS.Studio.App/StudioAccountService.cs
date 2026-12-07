@@ -3064,7 +3064,8 @@ internal sealed class StudioAccountService :
         if (scope == StudioSsoHandoffScope.None)
             return false;
 
-        if (!string.IsNullOrWhiteSpace(record.HandoffToken))
+        // A token running down is replaced, not carried until it stops (EC, 2026-12-07).
+        if (StudioSsoHandoffRenewalPolicy.CarriesFreshToken(record, DateTimeOffset.UtcNow))
             return true;
 
         StudioDeviceFingerprints fingerprints = StudioDeviceIdentity.Fingerprints;
@@ -3114,6 +3115,19 @@ internal sealed class StudioAccountService :
         ssoHandoffTokenGeneration = issued.IdentityGeneration;
         ssoHandoffTokenScope = scope;
         return PublishSsoIdentity(seatBotId, seatOrganizationId, seatUnlocked);
+    }
+
+    /// <summary>
+    /// How long until the published handoff token should be renewed - one scheduled check,
+    /// not a poll. A short retry when nothing usable is published.
+    /// </summary>
+    public TimeSpan SsoHandoffRenewalDelay()
+    {
+        StudioSsoIdentityReadResult published = StudioSsoIdentityStore.Read(credentialStore);
+        return published.Outcome == StudioSsoIdentityReadOutcome.Found &&
+               published.Record is { } record
+            ? StudioSsoHandoffRenewalPolicy.NextRenewalDelay(record, DateTimeOffset.UtcNow)
+            : StudioSsoHandoffRenewalPolicy.RetryAfterFailure;
     }
 
     /// <summary>

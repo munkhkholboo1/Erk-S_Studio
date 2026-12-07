@@ -134,6 +134,43 @@ internal sealed record StudioSsoIdentityInputs(
 /// plugin can resolve LESS than the person signed in beside it could. That is
 /// the design working.
 /// </summary>
+/// <summary>
+/// When the published handoff token must be replaced, and when to look again.
+/// </summary>
+/// <remarks>
+/// 🔴 EC, 2026-12-07: a published token counted as carried however little of it was left, and
+/// Studio asked for one only at start and at sign-in - so the owner's token from 11-30 ran out
+/// on 12-07 and every plugin and the EC collaboration were refused with 401. A token is now
+/// replaced at the same point the record is renewed: a third of its life left.
+/// </remarks>
+internal static class StudioSsoHandoffRenewalPolicy
+{
+    /// <summary>How long to wait before trying again when a renewal is due but did not land.</summary>
+    public static readonly TimeSpan RetryAfterFailure = TimeSpan.FromMinutes(15);
+
+    private static TimeSpan RenewWhenLeft => StudioSsoIdentityPublisher.Lifetime / 3;
+
+    public static bool CarriesFreshToken(StudioSsoIdentityRecord record, DateTimeOffset nowUtc)
+    {
+        ArgumentNullException.ThrowIfNull(record);
+        return !string.IsNullOrWhiteSpace(record.HandoffToken) &&
+            record.ExpiresAtUtc - nowUtc > RenewWhenLeft;
+    }
+
+    /// <summary>
+    /// The wait until the published token reaches its renewal point - or, when it is already
+    /// there (offline, refused), a short retry rather than an immediate one.
+    /// </summary>
+    public static TimeSpan NextRenewalDelay(StudioSsoIdentityRecord record, DateTimeOffset nowUtc)
+    {
+        ArgumentNullException.ThrowIfNull(record);
+        if (string.IsNullOrWhiteSpace(record.HandoffToken))
+            return RetryAfterFailure;
+        TimeSpan untilDue = record.ExpiresAtUtc - RenewWhenLeft - nowUtc;
+        return untilDue > TimeSpan.Zero ? untilDue : RetryAfterFailure;
+    }
+}
+
 internal static class StudioSsoIdentityPublisher
 {
     /// <summary>

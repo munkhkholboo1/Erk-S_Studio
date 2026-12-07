@@ -521,6 +521,7 @@ internal sealed partial class ShellView : IDisposable
     public void Dispose()
     {
         StopBridge();
+        StopSsoHandoffRenewal();
         projectChatLoadCancellation?.Cancel();
         projectChatLoadCancellation?.Dispose();
         projectThumbnailLoadCancellation?.Cancel();
@@ -2562,6 +2563,10 @@ internal sealed partial class ShellView : IDisposable
             SetStatus(
                 "Лицензийн баталгаа авахад алдаа: " + exception.Message +
                 " — Studio ажиллана, плагинууд хараахан таньж чадахгүй.");
+        }
+        finally
+        {
+            ScheduleSsoHandoffRenewal();
         }
     }
 
