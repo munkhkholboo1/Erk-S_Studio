@@ -1,4 +1,4 @@
-namespace ErkS.Studio;
+﻿namespace ErkS.Studio;
 
 internal sealed partial class ShellView
 {
@@ -13,12 +13,14 @@ internal sealed partial class ShellView
             return StudioBridgeProtocol.Refuse(request.Id, "no_project", "Нээлттэй төсөл алга. Эхлээд «open-project».");
         string? general = request.Arg("general-cipher");
         string? technical = request.Arg("technical-cipher");
+        string? name = request.Arg("name");
         object Current() => new
         {
             generalCipher = state.Project.Identity.GeneralDesignCipher ?? "",
             technicalCipher = state.Project.Identity.TechnicalDesignCipher ?? "",
+            name = state.Project.Identity.Name ?? "",
         };
-        if (general is null && technical is null)
+        if (general is null && technical is null && name is null)
             return StudioBridgeProtocol.Accept(request.Id, Current());
 
         BeginFoundationEdit(focusProjectName: false);
@@ -28,6 +30,8 @@ internal sealed partial class ShellView
             generalDesignCipherBox.Text = general.Trim();
         if (technical is not null)
             technicalDesignCipherBox.Text = technical.Trim();
+        if (name is not null)
+            projectNameBox.Text = name.Trim();
         await SaveFoundationChangesAsync();
         if (foundationEditMode)
         {
