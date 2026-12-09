@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using ErkS.Platform.Core;
 using ErkS.Platform.Pdf;
 
@@ -1482,16 +1482,52 @@ internal sealed partial class ShellView
                 .SelectMany(c => new[] { SectionOf(c) }.Concat((c.Pages ?? []).Select(p => (p.SectionKey ?? "").Trim())))
                 .Where(k => k.Length > 0),
             StringComparer.OrdinalIgnoreCase);
-        foreach (StudioCloudAlbumSection cover in current.Where(c => ProjectCloudSyncMetadata.IsBuildingSubCoverComponentCode(c.Code)))
+        foreach (StudioCloudAlbumSection cover in OrphanSubCovers(current, removed, sectionsWithPages, SectionOf))
         {
-            string section = SectionOf(cover);
-            if (section.Length == 0 || sectionsWithPages.Contains(section) || removed.Contains(cover.Code)) continue;
-            // Барилгын (studio-building:) дэд нүүр барилгын иж бүрдлээр удирдагдана — зөвхөн эх үүсвэрийн бүлгийн (category:) дэд нүүр.
-            if (!section.StartsWith("category:", StringComparison.OrdinalIgnoreCase)) continue;
             foreach (AlbumComponentPdfPatch stale in patches.Where(p => p.Code.Equals(cover.Code, StringComparison.OrdinalIgnoreCase)).ToList())
                 patches.Remove(stale);
             patches.Add(new AlbumComponentPdfPatch(cover.Code, cover.Order, "", Remove: true));
             removed.Add(cover.Code);
+        }
+    }
+
+    private static List<StudioCloudAlbumSection> OrphanSubCovers(
+        IEnumerable<StudioCloudAlbumSection> current,
+        IReadOnlySet<string> removed,
+        IReadOnlySet<string> sectionsWithPages,
+        Func<StudioCloudAlbumSection, string> sectionOf)
+    {
+        var found = new List<StudioCloudAlbumSection>();
+        foreach (StudioCloudAlbumSection cover in current.Where(c => ProjectCloudSyncMetadata.IsBuildingSubCoverComponentCode(c.Code)))
+        {
+            string section = sectionOf(cover);
+            if (section.Length == 0 || sectionsWithPages.Contains(section) || removed.Contains(cover.Code)) continue;
+            // Барилгын (studio-building:) дэд нүүр барилгын иж бүрдлээр удирдагдана — зөвхөн эх үүсвэрийн бүлгийн (category:) дэд нүүр.
+            if (!section.StartsWith("category:", StringComparison.OrdinalIgnoreCase)) continue;
+            found.Add(cover);
+        }
+        return found;
+    }
+
+    /// <summary>Хуудасгүй болсон бүлгийн дэд нүүрийг Cloud-оос хасах илгээлт (локал угсралтын patch-тай ижил дүрмээр).</summary>
+    private static void AddOrphanSubCoverRemovalUploads(
+        List<StudioAlbumComponentUpload> uploads,
+        IReadOnlyList<StudioCloudAlbumSection> selected,
+        IEnumerable<StudioCloudAlbumSection> current,
+        IReadOnlyList<StudioCloudAlbumSection> rendered)
+    {
+        var patches = new List<AlbumComponentPdfPatch>();
+        foreach (StudioAlbumComponentUpload u in uploads.Where(u => u.Remove))
+            patches.Add(new AlbumComponentPdfPatch(u.Code, u.Order, "", Remove: true));
+        List<StudioCloudAlbumSection> currentList = current.ToList();
+        AddOrphanSubCoverRemovalPatches(patches, selected, currentList);
+        foreach (AlbumComponentPdfPatch p in patches.Where(p => p.Remove))
+        {
+            if (uploads.Any(u => u.Code.Equals(p.Code, StringComparison.OrdinalIgnoreCase))) continue;
+            if (rendered.Any(r => r.Code.Equals(p.Code, StringComparison.OrdinalIgnoreCase))) continue;
+            StudioCloudAlbumSection cover = currentList.First(c => c.Code.Equals(p.Code, StringComparison.OrdinalIgnoreCase));
+            uploads.Add(new StudioAlbumComponentUpload(cover.Code, cover.Label, cover.Order, "", Remove: true,
+                SourceKey: cover.SourceKey, ComponentKind: cover.ComponentKind, SectionKey: cover.SectionKey, SequenceKey: cover.SequenceKey));
         }
     }
 
@@ -1728,6 +1764,8 @@ internal sealed partial class ShellView
                 pendingSources,
                 ownerEmail,
                 rendered);
+            if (ProjectCloudSyncAuthority.CanManageCanonicalMetadata(state.Project.Cloud, ownerEmail))
+                AddOrphanSubCoverRemovalUploads(uploads, selected, currentByCode.Values, rendered);
             StudioComponentRemovalGuard.Require(uploads, rendered);
             StudioCanonicalAlbumRebuildResolution canonicalRebuild =
                 StudioCanonicalAlbumRebuildPolicy.ResolvePersisted(
