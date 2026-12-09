@@ -737,6 +737,8 @@ internal sealed partial class ShellView
                 pendingSources,
                 ownerEmail,
                 rendered);
+            if (ProjectCloudSyncAuthority.CanManageCanonicalMetadata(state.Project.Cloud, ownerEmail))
+                AddOrphanSubCoverRemovalPatches(patches, selected, currentByCode.Values);
 
             string previewFolder = Path.Combine(state.ResolveOutputFolder(), "cloud-local");
             string outputPath = Path.Combine(
@@ -1448,6 +1450,48 @@ internal sealed partial class ShellView
                 legacy.Order,
                 "",
                 Remove: true));
+        }
+    }
+
+    /// <summary>
+    /// Хуудасгүй болсон бүлгийн дэд нүүр (бүлгийн нэр солигдсон, эх үүсвэрийн бүх хуудас өөр бүлэгт шилжсэн — Мань эр 2026-12-09:
+    /// «давхардсан буруу нэртэй дэд нүүрнүүд байгаад байна») canonical альбумаас хасагдана: дэд нүүр зөвхөн тэр бүлгийн эх үүсвэрийн хуудастай
+    /// үед л альбумд байна.
+    /// </summary>
+    private static void AddOrphanSubCoverRemovalPatches(
+        ICollection<AlbumComponentPdfPatch> patches,
+        IReadOnlyList<StudioCloudAlbumSection> selected,
+        IEnumerable<StudioCloudAlbumSection> current)
+    {
+        var removed = new HashSet<string>(
+            patches.Where(p => p.Remove).Select(p => p.Code),
+            StringComparer.OrdinalIgnoreCase);
+        List<StudioCloudAlbumSection> after = selected
+            .Concat(current.Where(c => selected.All(s => !s.Code.Equals(c.Code, StringComparison.OrdinalIgnoreCase))))
+            .Where(c => !removed.Contains(c.Code))
+            .ToList();
+        static string SectionOf(StudioCloudAlbumSection c) =>
+            !string.IsNullOrWhiteSpace(c.SectionKey)
+                ? c.SectionKey.Trim()
+                : ProjectCloudSyncMetadata.IsBuildingSubCoverComponentCode(c.Code)
+                    ? c.Code[ProjectCloudSyncMetadata.BuildingSubCoverComponentCodePrefix.Length..].Trim()
+                    : "";
+        var sectionsWithPages = new HashSet<string>(
+            after.Where(c => c.Code.StartsWith("source:", StringComparison.OrdinalIgnoreCase) &&
+                             ((c.PageNumbers?.Length ?? 0) > 0 || (c.Pages?.Count ?? 0) > 0))
+                .SelectMany(c => new[] { SectionOf(c) }.Concat((c.Pages ?? []).Select(p => (p.SectionKey ?? "").Trim())))
+                .Where(k => k.Length > 0),
+            StringComparer.OrdinalIgnoreCase);
+        foreach (StudioCloudAlbumSection cover in current.Where(c => ProjectCloudSyncMetadata.IsBuildingSubCoverComponentCode(c.Code)))
+        {
+            string section = SectionOf(cover);
+            if (section.Length == 0 || sectionsWithPages.Contains(section) || removed.Contains(cover.Code)) continue;
+            // Барилгын (studio-building:) дэд нүүр барилгын иж бүрдлээр удирдагдана — зөвхөн эх үүсвэрийн бүлгийн (category:) дэд нүүр.
+            if (!section.StartsWith("category:", StringComparison.OrdinalIgnoreCase)) continue;
+            foreach (AlbumComponentPdfPatch stale in patches.Where(p => p.Code.Equals(cover.Code, StringComparison.OrdinalIgnoreCase)).ToList())
+                patches.Remove(stale);
+            patches.Add(new AlbumComponentPdfPatch(cover.Code, cover.Order, "", Remove: true));
+            removed.Add(cover.Code);
         }
     }
 
