@@ -1770,10 +1770,10 @@ internal sealed class StudioAccountService :
         if (!response.IsSuccessStatusCode)
         {
             await ReadResponseAsync<object>(response, cancellationToken).ConfigureAwait(true);
-            throw new StudioAccountException($"Ноорогийн файл татагдсангүй ({(int)response.StatusCode}).");
+            throw new StudioAccountException($"EB-ийн файл татагдсангүй ({(int)response.StatusCode}).");
         }
         if (response.Content.Headers.ContentLength > maxBytes)
-            throw new StudioAccountException("Ноорогийн файл хэт том байна: " + name);
+            throw new StudioAccountException("EB-ийн файл хэт том байна: " + name);
         await using Stream body = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(true);
         byte[] buffer = new byte[81920];
         long total = 0;
@@ -1782,7 +1782,7 @@ internal sealed class StudioAccountService :
         {
             total += read;
             if (total > maxBytes)
-                throw new StudioAccountException("Ноорогийн файл хэт том байна: " + name);
+                throw new StudioAccountException("EB-ийн файл хэт том байна: " + name);
             await destination.WriteAsync(buffer.AsMemory(0, read), cancellationToken).ConfigureAwait(true);
         }
     }

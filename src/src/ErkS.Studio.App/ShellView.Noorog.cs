@@ -81,7 +81,7 @@ internal sealed partial class ShellView
         }
         catch (Exception exception) when (exception is StudioAccountException or HttpRequestException or TaskCanceledException or System.IO.IOException or UnauthorizedAccessException)
         {
-            SetStatus("Ноорогийн багц уншигдсангүй: " + exception.Message);
+            SetStatus("EB-ийн багц уншигдсангүй: " + exception.Message);
             return NoorogFetchReport.Nothing;
         }
         finally
@@ -91,9 +91,9 @@ internal sealed partial class ShellView
 
         lastNoorogFetch = total;
         if (total.Fetched > 0)
-            SetStatus($"Ноорогоос {total.Fetched} шинэ багц ирлээ.");
+            SetStatus($"EB-ээс {total.Fetched} шинэ багц ирлээ.");
         if (total.Failures.Count > 0)
-            SetStatus("Ноорог: " + string.Join(" · ", total.Failures.Take(3)));
+            SetStatus("EB: " + string.Join(" · ", total.Failures.Take(3)));
         return total;
     }
 

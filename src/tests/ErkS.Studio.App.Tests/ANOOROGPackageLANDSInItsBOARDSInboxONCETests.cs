@@ -22,7 +22,7 @@ public sealed class ANOOROGPackageLANDSInItsBOARDSInboxONCETests : IDisposable
             Directory.Delete(folder, recursive: true);
     }
 
-    private string Inbox => Path.Combine(folder, "sources", "Ноорог — Агуулах", "deliveries");
+    private string Inbox => Path.Combine(folder, "sources", "EB — Агуулах", "deliveries");
 
     [Fact]
     public async Task APACKAGEIsBroughtWholeManifestLastAndOnlyOnce()
@@ -102,7 +102,7 @@ public sealed class ANOOROGPackageLANDSInItsBOARDSInboxONCETests : IDisposable
         ProjectDesignSource source = NoorogDeliveryIntake.NewSource(delivery);
 
         Assert.Equal(SourceId, source.Id);
-        Assert.Equal("Ноорог — Агуулах", source.Name);
+        Assert.Equal("EB — Агуулах", source.Name);
         Assert.Equal(DesignSourceKind.Folder, source.Kind);
         Assert.Equal("brd_1", source.Metadata[NoorogDeliveryIntake.BoardIdMetadataKey]);
     }

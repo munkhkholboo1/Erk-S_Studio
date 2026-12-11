@@ -55,7 +55,7 @@ internal sealed record NoorogFetchReport(
 /// </summary>
 internal static class NoorogDeliveryIntake
 {
-    public const string SourceNamePrefix = "Ноорог — ";
+    public const string SourceNamePrefix = "EB — ";
 
     public const string BoardIdMetadataKey = "NoorogBoardId";
 
@@ -265,7 +265,7 @@ internal static class NoorogDeliveryIntake
         Id = delivery.SourceId.Trim().ToLowerInvariant(),
         Kind = DesignSourceKind.Folder,
         Name = SourceNameOf(delivery),
-        ApplicationVersion = "Erk-S Ноорог",
+        ApplicationVersion = "Erk-S Building",
         NativeDocumentTitle = (delivery.BoardTitle ?? "").Trim(),
         Status = DesignSourceStatuses.Connected,
         Metadata = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
