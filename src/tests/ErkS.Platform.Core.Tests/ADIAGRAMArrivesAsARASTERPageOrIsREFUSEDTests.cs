@@ -194,6 +194,148 @@ public sealed class ADIAGRAMArrivesAsARASTERPageOrIsREFUSEDTests : IDisposable
                 issue.Contains("clean", StringComparison.OrdinalIgnoreCase));
     }
 
+    [Theory]
+    [InlineData("truncated")]
+    [InlineData("wrong-signature")]
+    [InlineData("no-header-chunk")]
+    [InlineData("zero-width")]
+    [InlineData("zero-height")]
+    public void APayloadThatIsNotAReadablePngIsRefused(string damage)
+    {
+        string manifestPath = WriteRasterPackage("damaged-" + damage);
+        string payloadPath = Assert.Single(
+            Directory.GetFiles(Path.GetDirectoryName(manifestPath)!, "*.png"));
+        byte[] bytes = File.ReadAllBytes(payloadPath);
+        switch (damage)
+        {
+            case "truncated":
+                bytes = bytes[..20];
+                break;
+            case "wrong-signature":
+                bytes[1] = (byte)'J';
+                break;
+            case "no-header-chunk":
+                bytes[12] = (byte)'X';
+                break;
+            case "zero-width":
+                BigEndian(bytes, 16, 0);
+                break;
+            case "zero-height":
+                BigEndian(bytes, 20, 0);
+                break;
+        }
+        File.WriteAllBytes(payloadPath, bytes);
+
+        // Asserted by its own sentence: the hash check refuses the same file,
+        // and would answer for this rule if it were deleted.
+        AssertRefused(manifestPath, "payload is not a readable PNG");
+    }
+
+    [Theory]
+    [InlineData("payloadWidthPixels")]
+    [InlineData("payloadHeightPixels")]
+    public void ARasterPayloadMustDeclareBothPixelDimensions(string field)
+    {
+        string manifestPath = WriteRasterPackage("undeclared-" + field);
+        RewriteEntry(manifestPath, entry => entry[field] = 0);
+
+        AssertRefused(manifestPath, "must declare positive pixel dimensions");
+    }
+
+    [Theory]
+    [InlineData("payloadWidthPixels")]
+    [InlineData("payloadHeightPixels")]
+    public void APdfPayloadMustNotDeclareEitherPixelDimension(string remaining)
+    {
+        string manifestPath = WriteRasterPackage("pdf-with-" + remaining);
+        RewriteEntry(manifestPath, entry =>
+        {
+            entry["payloadMediaType"] = SheetPayloadMediaTypes.Pdf;
+            entry["payloadWidthPixels"] = 0;
+            entry["payloadHeightPixels"] = 0;
+            entry[remaining] = 100;
+        });
+
+        AssertRefused(manifestPath, "a PDF payload must not declare pixel dimensions");
+    }
+
+    [Fact]
+    public void ARasterPayloadInAFileThatIsNotNamedPngIsRefused()
+    {
+        string manifestPath = WriteRasterPackage("wrong-extension");
+        RewriteEntry(manifestPath, entry => entry["pdfFileName"] = "01.jpg");
+
+        AssertRefused(manifestPath, "referenced package file is not a PNG");
+    }
+
+    [Fact]
+    public void ARoleCodeStudioDoesNotKnowIsRefusedAndNamed()
+    {
+        string manifestPath = WriteRasterPackage("unknown-role");
+        RewriteManifest(
+            manifestPath,
+            manifest => manifest["schemaVersion"] = SheetPackageManifest.FirstSheetRolesSchemaVersion);
+        RewriteEntry(
+            manifestPath,
+            entry => entry["roles"] = new JsonArray(
+                new JsonObject { ["roleCode"] = "some-future-role", ["fullName"] = "Б.Бат" }));
+
+        AssertRefused(manifestPath, "role code 'some-future-role' is unsupported");
+    }
+
+    [Theory]
+    [InlineData(0, 50)]
+    [InlineData(50, 0)]
+    public void AConsultationTableWithNoExtentIsRefused(double width, double height)
+    {
+        string manifestPath = WriteRasterPackage($"flat-table-{width}-{height}");
+        RewriteManifest(
+            manifestPath,
+            manifest => manifest["schemaVersion"] =
+                SheetPackageManifest.FirstConsultationTableSchemaVersion);
+        RewriteEntry(manifestPath, entry =>
+        {
+            entry["consultationTableRows"] = 3;
+            entry["consultationTableArea"] = new JsonObject
+            {
+                ["x"] = 10, ["y"] = 10, ["width"] = width, ["height"] = height,
+            };
+        });
+
+        AssertRefused(manifestPath, "consultation table area must be a positive finite rectangle");
+    }
+
+    [Theory]
+    [InlineData(99, "info.json", "Sheet info schema version 99 is unsupported")]
+    [InlineData(SheetInfoDocument.CurrentSchemaVersion, "../info.json", "Sheet info: unsafe")]
+    public void ASheetInfoReferenceThatCannotBeFollowedIsRefused(
+        int version,
+        string file,
+        string expected)
+    {
+        string manifestPath = WriteRasterPackage("sheet-info-" + version);
+        RewriteManifest(manifestPath, manifest =>
+        {
+            manifest["schemaVersion"] = SheetPackageManifest.FirstSheetInfoSchemaVersion;
+            manifest["sheetInfo"] = new JsonObject
+            {
+                ["file"] = file, ["sha256"] = "", ["schemaVersion"] = version,
+            };
+        });
+
+        AssertRefused(manifestPath, expected);
+    }
+
+    private static void AssertRefused(string manifestPath, string expected)
+    {
+        SheetPackageLoadResult result = SheetPackageReader.Load(manifestPath);
+
+        Assert.False(result.IsLossless);
+        Assert.Contains(
+            result.Issues,
+            issue => issue.Contains(expected, StringComparison.Ordinal));
+    }
+
     [Fact]
     public void ErkSCadIsANamedSourceApplicationRatherThanAnUnknownString()
     {

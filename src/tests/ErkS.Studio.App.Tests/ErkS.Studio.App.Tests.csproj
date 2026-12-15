@@ -38,6 +38,7 @@
       would make a green run here depend on a checkout nobody controls.
     -->
     <None Include="contracts\**\*.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="contracts\**\*.md" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

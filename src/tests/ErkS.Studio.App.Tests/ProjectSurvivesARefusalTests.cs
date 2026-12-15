@@ -120,32 +120,74 @@ public sealed class ProjectSurvivesARefusalTests
     }
 
     /// <summary>
-    /// The server's project-route contract, found beside the products rather
-    /// than inside this one - it is SRV's document and both sides read it.
+    /// The server's project-route contract, as vendored into this project.
+    ///
+    /// The original is SRV's document in the platform root's `_shared`, which is
+    /// a different repository: reading it there passed on the owner's machine and
+    /// failed every CI run from 2026-09-11. The copy is what the tests read;
+    /// <see cref="THEVendoredContractMatchesTheORIGINAL"/> keeps it honest.
     /// </summary>
+    private const string ServerContractFile = "project-route-response-contract-2026-09-10.md";
+
     private static string ReadServerContract()
     {
-        var directory = new DirectoryInfo(AppContext.BaseDirectory);
-        while (directory is not null)
+        string path = Path.Combine(AppContext.BaseDirectory, "contracts", ServerContractFile);
+        Assert.True(File.Exists(path), "the vendored copy of " + ServerContractFile + " is missing from the test output");
+        return File.ReadAllText(path, Encoding.UTF8);
+    }
+
+    [Fact]
+    public void THEVendoredContractMatchesTheORIGINAL()
+    {
+        string? original = TryFindNewestOriginal();
+        if (original is null)
         {
-            string shared = Path.Combine(directory.FullName, "_shared");
-            if (Directory.Exists(shared))
-            {
-                // Newest by name: the contracts carry their date, and a later
-                // one supersedes rather than amends.
-                FileInfo? contract = new DirectoryInfo(shared)
-                    .GetFiles("project-route-response-contract-*.md")
-                    .OrderBy(file => file.Name, StringComparer.Ordinal)
-                    .LastOrDefault();
-                if (contract is not null)
-                    return File.ReadAllText(contract.FullName, Encoding.UTF8);
-            }
-            directory = directory.Parent;
+            // `_shared` is not beside this checkout, which is the ordinary state
+            // of this repository alone (CI included). Nothing to compare.
+            return;
         }
 
-        Assert.Fail("the server's project-route contract was not found beside the products");
-        return "";
+        // The contracts carry their date and a later one supersedes, so a newer
+        // file is drift just as much as an edited one.
+        Assert.True(
+            Path.GetFileName(original) == ServerContractFile,
+            Path.GetFileName(original) + " in _shared supersedes " + ServerContractFile +
+            ". Copy it into tests/ErkS.Studio.App.Tests/contracts/ in place of the old one " +
+            "and update ServerContractFile.");
+        Assert.True(
+            string.Equals(
+                Normalise(File.ReadAllText(original, Encoding.UTF8)),
+                Normalise(ReadServerContract()),
+                StringComparison.Ordinal),
+            ServerContractFile + " has changed in _shared. Copy it over the file in " +
+            "tests/ErkS.Studio.App.Tests/contracts/ and check what the change means - " +
+            "these tests are asserting the older contract until you do.");
     }
+
+    /// <summary>The newest original by name, or null when `_shared` is not reachable.</summary>
+    private static string? TryFindNewestOriginal()
+    {
+        for (DirectoryInfo? directory = new(AppContext.BaseDirectory);
+             directory is not null;
+             directory = directory.Parent)
+        {
+            string shared = Path.Combine(directory.FullName, "_shared");
+            if (!Directory.Exists(shared))
+                continue;
+
+            string? newest = Directory.GetFiles(shared, "project-route-response-contract-*.md")
+                .OrderBy(Path.GetFileName, StringComparer.Ordinal)
+                .LastOrDefault();
+            if (newest is not null)
+                return newest;
+        }
+
+        return null;
+    }
+
+    /// <summary>Line endings differ between a checkout and a copy; content does not.</summary>
+    private static string Normalise(string text) =>
+        text.Replace("\r\n", "\n", StringComparison.Ordinal).TrimEnd('\n', ' ');
 
     [Fact]
     public void THESentenceAgreesWithTheDECISIONItTravelsWith()
