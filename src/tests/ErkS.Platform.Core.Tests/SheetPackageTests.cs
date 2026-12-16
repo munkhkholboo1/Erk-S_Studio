@@ -1734,6 +1734,66 @@ public sealed class SheetPackageTests : IDisposable
             ordered.Select(page => page.SheetKey));
     }
 
+    /// <summary>
+    /// Дорнод, 2026-12-16: Erk-S CAD writes one file per sheet, so every page
+    /// number is 1. Sheets added by a second delivery stayed behind the first
+    /// ones instead of taking their place in the set.
+    /// </summary>
+    [Fact]
+    public void LandscapeAlbum_ASecondDeliveryPutsAddedSheetsWhereErkSCadHasThem()
+    {
+        const string sourceId = "ec-source";
+        string manifestPath = WriteConceptSourcePackage(
+            Path.Combine(workDirectory, "landscape-second-delivery"),
+            sourceId,
+            "Park.erks",
+            [
+                ("overview", "1", "Ерөнхий төлөвлөгөө (тойм)", "", "", ""),
+                ("part-1", "2", "Ерөнхий төлөвлөгөө, хуудас 01", "", "", ""),
+                ("part-2", "3", "Ерөнхий төлөвлөгөө, хуудас 02", "", "", ""),
+                ("part-3", "4", "Ерөнхий төлөвлөгөө, хуудас 03", "", "", ""),
+                ("green", "5", "Ногоон байгууламж", "", "", ""),
+            ]);
+        SheetPackageLoadResult package = SheetPackageReader.Load(manifestPath);
+        Assert.True(package.IsLossless, string.Join("; ", package.Issues));
+        string Key(string id) => SheetRecord.MakeKey(
+            package.Manifest!.Source,
+            package.Manifest.Sheets.Single(entry => entry.SheetId == id),
+            sourceId);
+        foreach (SheetPackageEntry entry in package.Manifest!.Sheets)
+            entry.PdfPageNumber = 1;
+        var library = new SheetLibrary();
+        library.Absorb(package, sourceId);
+        AlbumDefinition definition =
+            BuildingArchitectureConceptAlbumTemplate.CreateDefinition("Park");
+        definition.GeneralPlanIsTheSet = true;
+        // The order the first delivery left: green in front, part 3 just added.
+        foreach ((string id, string slot) in new[]
+                 {
+                     ("green", "landscaping"), ("overview", "master-plan"), ("part-1", "master-plan"),
+                     ("part-2", "master-plan"), ("part-3", "master-plan"),
+                 }.OrderBy(page => page.Item1 == "part-2" ? 1 : 0))
+        {
+            definition.Pages.Add(new AlbumPageDefinition { SheetKey = Key(id), TemplateSlotId = slot });
+        }
+        var source = new ProjectDesignSource { Id = sourceId, Kind = DesignSourceKind.ErkSCad };
+        ProjectDesignSourceClassification.SetExplicitPurpose(
+            source,
+            ProjectDesignSourcePurpose.GeneralPlan);
+
+        IReadOnlyList<AlbumPageDefinition> ordered =
+            BuildingArchitectureConceptAlbumSequencer.OrderPagesAfterSourceReconciliation(
+                definition,
+                definition.Pages,
+                library,
+                [source],
+                sourceId);
+
+        Assert.Equal(
+            new[] { "overview", "part-1", "part-2", "part-3", "green" }.Select(Key),
+            ordered.Select(page => page.SheetKey));
+    }
+
     [Fact]
     public void ConceptAlbumOrderPages_FullHydrationDoesNotChangePersistedOrderOutsideReconciliation()
     {

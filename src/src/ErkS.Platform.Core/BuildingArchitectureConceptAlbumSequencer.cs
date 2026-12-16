@@ -398,7 +398,8 @@ public static class BuildingArchitectureConceptAlbumSequencer
                 originalIndex,
                 useHydratedPackageMetadata
                     ? SourceSheetOrderMode.AuthoritativePackageOrder
-                    : SourceSheetOrderMode.PersistedAlbumOrder),
+                    : SourceSheetOrderMode.PersistedAlbumOrder,
+                ignorePdfPageNumber: isSiteSet),
             SourceId = sourceId,
             SourceSortName = sourceTitle,
             SourceGroupKey = groupKey,
@@ -439,7 +440,8 @@ public static class BuildingArchitectureConceptAlbumSequencer
     private static int ResolveSourceSheetOrder(
         SheetRecord? sheet,
         int persistedOrder,
-        SourceSheetOrderMode mode)
+        SourceSheetOrderMode mode,
+        bool ignorePdfPageNumber)
     {
         // The library is an asynchronously hydrated runtime cache. Normal
         // preview/build ordering must therefore use the project-owned page
@@ -452,7 +454,9 @@ public static class BuildingArchitectureConceptAlbumSequencer
             return persistedOrder;
         }
 
-        return sheet.Entry.PdfPageNumber > 0
+        // Erk-S CAD writes a file per sheet, so every page number is 1 and says
+        // nothing: sheets added later stayed at the end (Дорнод, хуудас 03-08).
+        return sheet.Entry.PdfPageNumber > 0 && !ignorePdfPageNumber
             ? sheet.Entry.PdfPageNumber - 1
             : sheet.SourceSheetIndex;
     }
