@@ -2362,5 +2362,17 @@
         "signingCertificateSha256":  "A8A0A7C1435FC0E63A39CB3D101D9A532E1736D83FCBB65246DCA5B485636D8A",
         "signingTrust":  "private-pinned-demo",
         "recovered":  false
+    },
+    {
+        "version":  "V0.001.203",
+        "setupFile":  "ErkS_Studio_Demo_V0.001.203_Setup.exe",
+        "sha256":  "61272925AD96C9FFDDA93FCF1FCD410B2E060165D5AC04E6C9CDBFF6A05126B0",
+        "sizeBytes":  98953832,
+        "generatedAtUtc":  "2026-12-16T14:03:51.4282442+00:00",
+        "publisher":  "Erk-S LLC",
+        "signingCertificateThumbprint":  "52B2508A0CC5DABBE706B949DE21AD038031AD1C",
+        "signingCertificateSha256":  "A8A0A7C1435FC0E63A39CB3D101D9A532E1736D83FCBB65246DCA5B485636D8A",
+        "signingTrust":  "private-pinned-demo",
+        "recovered":  false
     }
 ]
