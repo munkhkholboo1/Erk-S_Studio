@@ -68,6 +68,12 @@ public sealed class StudioBotSessionSignatureTests
     [Fact]
     public void TheSignatureIsP1363AndVerifiesTheWayTheServerWillRecomputeIt()
     {
+        // SignBotSession only opens a key that ALREADY exists - by design, it
+        // never mints one. A fresh CI runner has none, so the key is created
+        // here first; otherwise this test passes only when another test that
+        // calls PublicKey() happens to run before it.
+        _ = StudioDeviceKeyStore.PublicKey();
+
         byte[]? signature = StudioDeviceKeyStore.SignBotSession(Nonce);
         Assert.NotNull(signature);
 
