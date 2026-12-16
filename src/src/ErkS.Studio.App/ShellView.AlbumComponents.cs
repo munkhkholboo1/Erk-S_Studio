@@ -38,6 +38,7 @@ internal sealed partial class ShellView
         {
             Title = album.Title,
             TemplateId = album.TemplateId,
+            GeneralPlanIsTheSet = album.GeneralPlanIsTheSet,
             DefaultRoleAssignments = (album.DefaultRoleAssignments ?? [])
                 .Select(assignment => assignment.Clone())
                 .ToList(),

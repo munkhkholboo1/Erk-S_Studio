@@ -165,7 +165,13 @@ public static class BuildingArchitectureConceptAlbumSequencer
             .ThenBy(candidate => candidate.OriginalIndex)
             .ToList();
 
+        // In a landscape album the numbers kept for a building's four
+        // general-plan sheets have nobody to hold them: the set follows Studio's
+        // own pages directly.
         var maximumReservedNumber = definition.Composition
+            .Where(item => !definition.GeneralPlanIsTheSet ||
+                item.Kind == AlbumCompositionKind.Generated ||
+                fixedPages.Any(page => page.Slot?.Id == item.Id))
             .Select(item => TryParseFixedNumber(item.Number, out var number) ? number : -1)
             .DefaultIfEmpty(-1)
             .Max();
@@ -295,6 +301,8 @@ public static class BuildingArchitectureConceptAlbumSequencer
         int generatedPageCount)
     {
         int maximumReservedNumber = definition.Composition
+            .Where(item => !definition.GeneralPlanIsTheSet ||
+                item.Kind == AlbumCompositionKind.Generated)
             .Select(item => TryParseFixedNumber(item.Number, out int number) ? number : -1)
             .DefaultIfEmpty(-1)
             .Max();
@@ -358,6 +366,10 @@ public static class BuildingArchitectureConceptAlbumSequencer
         var isGeneralPlan =
             source is not null &&
             ProjectDesignSourceClassification.IsGeneralPlan(source);
+        // Дорнод, 2026-12-16: an EC set of «Ногоон байгууламж», «…, огтлол» and
+        // the split plans was torn apart by the building slots its names match.
+        bool isSiteSet =
+            definition.GeneralPlanIsTheSet && isGeneralPlan && !hasExplicitAssignment;
         var groupKey = hasExplicitAssignment
             ? $"studio-building:{assignedGroup!.Id}"
             : hasPackageBuilding
@@ -400,7 +412,7 @@ public static class BuildingArchitectureConceptAlbumSequencer
             // Asked of the composition, with the same three signals the slot
             // matcher itself uses, so a sheet's rank and its slot can no longer
             // disagree.
-            BuildingPageTypeOrder = ErkS.Platform.Core.BuildingPageTypeOrder.Of(
+            BuildingPageTypeOrder = isSiteSet ? 0 : ErkS.Platform.Core.BuildingPageTypeOrder.Of(
                 definition,
                 AlbumPageSourceMetadata.ResolveContentKind(page, sheet?.Entry ?? new SheetPackageEntry()),
                 sheet?.Entry.Discipline,
@@ -411,12 +423,12 @@ public static class BuildingArchitectureConceptAlbumSequencer
                     ? int.MaxValue - 1
                     : int.MaxValue,
             IsPackageBuilding = !hasExplicitAssignment && hasPackageBuilding,
-            SlotOrder = slot?.Order ?? int.MaxValue,
+            SlotOrder = isSiteSet ? 0 : slot?.Order ?? int.MaxValue,
             IsPdfSource =
                 source?.Kind == DesignSourceKind.Pdf ||
                 (useHydratedPackageMetadata &&
                  sheet?.Source.Application == SheetSourceApplication.Pdf),
-            IsFixedTemplatePage = slot is
+            IsFixedTemplatePage = !isSiteSet && slot is
             {
                 Kind: AlbumCompositionKind.SourceSlot,
                 AllowMultiple: false,

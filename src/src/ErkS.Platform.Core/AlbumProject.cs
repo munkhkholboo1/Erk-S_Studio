@@ -428,6 +428,14 @@ public sealed class AlbumDefinition
     /// </summary>
     public string TemplateId { get; set; } = "";
 
+    /// <summary>
+    /// A landscape album: its general plan is the set itself, not four sheets of
+    /// a building's concept. The pages of a general-plan source keep the order
+    /// their program sent and are numbered on from Studio's own pages. Set from
+    /// the project's type (<see cref="ProjectAlbumTemplateResolver"/>).
+    /// </summary>
+    public bool GeneralPlanIsTheSet { get; set; }
+
     public bool IncludeCover { get; set; } = true;
 
     public bool IncludeTableOfContents { get; set; } = true;

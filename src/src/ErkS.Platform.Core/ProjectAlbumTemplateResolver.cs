@@ -83,8 +83,17 @@ public static class ProjectAlbumTemplateResolver
                 BuildingWorkingDrawingAlbumTemplate.DefaultTitle);
         }
 
-        return BuildingArchitectureConceptAlbumTemplate.CreateDefinition(workspace.PrimaryAlbum.Title);
+        AlbumDefinition concept =
+            BuildingArchitectureConceptAlbumTemplate.CreateDefinition(workspace.PrimaryAlbum.Title);
+        concept.GeneralPlanIsTheSet = IsLandscape(workspace);
+        return concept;
     }
+
+    private static bool IsLandscape(ProjectWorkspace workspace) =>
+        string.Equals(
+            (workspace.Identity.ProjectType ?? "").Trim(),
+            ProjectTypes.LandscapeProjectType.TypeId,
+            StringComparison.OrdinalIgnoreCase);
 
     public static bool Apply(ProjectWorkspace workspace, StudioAlbumDocument album)
     {
@@ -98,7 +107,11 @@ public static class ProjectAlbumTemplateResolver
             BuildingWorkingDrawingAlbumCatalog.EnsureAlbums(workspace);
         if (!isUrbanPlanning && !isBuildingWorkingDrawing)
         {
-            return false;
+            bool landscape = IsLandscape(workspace);
+            if (album.Definition.GeneralPlanIsTheSet == landscape)
+                return false;
+            album.Definition.GeneralPlanIsTheSet = landscape;
+            return true;
         }
 
         AlbumDefinition expected = isBuildingWorkingDrawing
