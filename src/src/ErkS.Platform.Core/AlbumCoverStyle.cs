@@ -29,10 +29,11 @@ public static class AlbumCoverStyle
     /// Whether this page is being drawn as a working drawing sheet, which has
     /// its own wording and is decided by the page rather than the template.
     /// </param>
-    public static string Resolve(string? albumTemplateId, bool drawsWorkingDrawingEtalon)
+    /// <param name="landscape">A landscape project's album (<see cref="AlbumDefinition.GeneralPlanIsTheSet"/>).</param>
+    public static string Resolve(string? albumTemplateId, bool drawsWorkingDrawingEtalon, bool landscape = false)
     {
         if (drawsWorkingDrawingEtalon)
-            return WorkingDrawing;
+            return landscape ? ProjectTypes.LandscapeProjectType.WorkingDrawingCoverTitle : WorkingDrawing;
 
         return IsDevelopmentProject(albumTemplateId) ? DevelopmentProject : Concept;
     }

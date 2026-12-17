@@ -52,6 +52,15 @@ public static class DrawingListPagination
           album.InferredPageFormat!.Kind == PageFormatKind.WorkingDrawing &&
           (album.InferredPageFormat.ModuleColumns > 1 || album.InferredPageFormat.ModuleRows > 1)));
 
+    /// <summary>
+    /// The format the list is drawn on: the album's own, or plain working A3
+    /// when the album has none larger - the writer's and the planner's one answer.
+    /// </summary>
+    public static PageFormatDefinition ListFormat(AlbumDefinition album) =>
+        UsesWorkingDrawingFormat(album)
+            ? WorkingDrawingAlbumFormatFactory.Resolve(album)
+            : PageFormatCatalog.DefaultWorkingDrawing;
+
     /// <summary>Where the header row starts, in millimetres from the page top.</summary>
     public static double HeaderTopMm(WorkingDrawingPageRegions regions)
     {

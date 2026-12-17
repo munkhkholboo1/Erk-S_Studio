@@ -208,7 +208,8 @@ public static class BuildingArchitectureConceptGeneratedPagePlanner
         AlbumCompositionItem component,
         AlbumProject project)
     {
-        if (!DrawingListPagination.UsesWorkingDrawingFormat(project.Album))
+        bool marked = WorkingDrawingSheetNumbering.Applies(project.Album);
+        if (!marked && !DrawingListPagination.UsesWorkingDrawingFormat(project.Album))
         {
             // Every other family draws a single list page - the older A4 one,
             // which does its own paging inside one component.
@@ -217,9 +218,18 @@ public static class BuildingArchitectureConceptGeneratedPagePlanner
         }
 
         int rowsPerPage = DrawingListPagination.RowsPerPage(
-            WorkingDrawingPageLayout.Resolve(
-                WorkingDrawingAlbumFormatFactory.Resolve(project.Album)));
-        int pageCount = DrawingListPagination.PageCount(project.Album.Pages.Count, rowsPerPage);
+            WorkingDrawingPageLayout.Resolve(DrawingListPagination.ListFormat(project.Album)));
+        // Numbered by mark, the list opens with Studio's own pages (ЕХ-1, ЕХ-2 …),
+        // the list's own pages among them - so the count settles in a step or two.
+        int pageCount = 1;
+        while (true)
+        {
+            int rows = project.Album.Pages.Count + (marked && rowsPerPage > 1 ? target.Count + pageCount : 0);
+            int needed = DrawingListPagination.PageCount(rows, rowsPerPage);
+            if (needed <= pageCount)
+                break;
+            pageCount = needed;
+        }
         for (int index = 0; index < pageCount; index++)
         {
             target.Add(new PageDraft

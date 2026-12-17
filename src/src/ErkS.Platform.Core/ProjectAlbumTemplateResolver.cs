@@ -79,8 +79,7 @@ public static class ProjectAlbumTemplateResolver
                 workspace.Identity.ProjectType,
                 workspace.Identity.StageCode))
         {
-            return BuildingWorkingDrawingAlbumTemplate.CreateDefinition(
-                BuildingWorkingDrawingAlbumTemplate.DefaultTitle);
+            return BuildingWorkingDrawingAlbumTemplate.CreateFor(workspace.Identity.ProjectType);
         }
 
         AlbumDefinition concept =
@@ -115,8 +114,7 @@ public static class ProjectAlbumTemplateResolver
         }
 
         AlbumDefinition expected = isBuildingWorkingDrawing
-            ? BuildingWorkingDrawingAlbumTemplate.CreateDefinition(
-                BuildingWorkingDrawingAlbumTemplate.DefaultTitle)
+            ? BuildingWorkingDrawingAlbumTemplate.CreateFor(workspace.Identity.ProjectType)
             : UrbanPlanningAlbumTemplate.CreateDefinition(workspace.Identity.StageCode);
         List<AlbumPageDefinition> existingPages = album.Definition.Pages ?? [];
         album.StageCode = workspace.Identity.StageCode;

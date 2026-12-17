@@ -173,7 +173,7 @@ public sealed class DrawingListPaginationTests
             "private static void DrawWorkingDrawingTableOfContents(",
             StringComparison.Ordinal);
         Assert.True(start >= 0, "the drawing-list writer was renamed; check this test with it");
-        string body = writer[start..(start + 1600)];
+        string body = writer[start..(start + 2400)];
 
         Assert.Contains("DrawingListPagination.Slice", body, StringComparison.Ordinal);
         Assert.Contains("plan.BatchNumber", body, StringComparison.Ordinal);

@@ -31,7 +31,7 @@ public static class BuildingWorkingDrawingAlbumTemplate
     {
         var definition = new AlbumDefinition
         {
-            Title = DefaultTitle,
+            Title = string.IsNullOrWhiteSpace(title) ? DefaultTitle : title.Trim(),
             TemplateId = TemplateId,
             IncludeCover = false,
             IncludeTableOfContents = false,
@@ -58,9 +58,31 @@ public static class BuildingWorkingDrawingAlbumTemplate
         return definition;
     }
 
+    /// <summary>
+    /// Building and landscape working drawings share one composition: cover,
+    /// drawing list with the note, then the sheets by mark (owner, 2026-12-17:
+    /// the Dornod park's working drawings opened with the concept album's
+    /// certificates, licences and planning task).
+    /// </summary>
     public static bool Supports(string? projectType, string? stageCode) =>
-        string.Equals(projectType, ProjectTypes.BuildingDesignProjectType.TypeId, StringComparison.OrdinalIgnoreCase) &&
+        (string.Equals(projectType, ProjectTypes.BuildingDesignProjectType.TypeId, StringComparison.OrdinalIgnoreCase) ||
+         IsLandscape(projectType)) &&
         string.Equals(stageCode, "working-drawings", StringComparison.OrdinalIgnoreCase);
+
+    public static bool IsLandscape(string? projectType) =>
+        string.Equals((projectType ?? "").Trim(), ProjectTypes.LandscapeProjectType.TypeId, StringComparison.OrdinalIgnoreCase);
+
+    public static string TitleFor(string? projectType) =>
+        IsLandscape(projectType) ? ProjectTypes.LandscapeProjectType.WorkingDrawingAlbumTitle : DefaultTitle;
+
+    public static AlbumDefinition CreateFor(string? projectType)
+    {
+        AlbumDefinition definition = CreateDefinition(TitleFor(projectType));
+        definition.GeneralPlanIsTheSet = IsLandscape(projectType);
+        if (definition.GeneralPlanIsTheSet)
+            definition.Composition.Single(item => item.Id == "drawing-list-and-notes").Title = "ЗУРГИЙН ЖАГСААЛТ";
+        return definition;
+    }
 
     /// <summary>
     /// Gives an album made before the general-plan part its three parts, in

@@ -2721,7 +2721,8 @@ public sealed partial class PdfSharpAlbumWriter : IAlbumPdfWriter
             XStringFormats.Center);
         string coverTypeTitle = AlbumCoverStyle.Resolve(
             request.Project.Album.TemplateId,
-            drawWorkingDrawingEtalon);
+            drawWorkingDrawingEtalon,
+            request.Project.Album.GeneralPlanIsTheSet);
         DrawCoverText(
             gfx,
             coverTypeTitle,
@@ -4183,14 +4184,21 @@ public sealed partial class PdfSharpAlbumWriter : IAlbumPdfWriter
         AlbumBuildRequest request,
         ConceptGeneratedPagePlan plan)
     {
-        PageFormatDefinition sliceFormat = UsesGeneratedWorkingDrawingFormat(request.Project.Album)
-            ? WorkingDrawingAlbumFormatFactory.Resolve(request.Project.Album)
-            : PageFormatCatalog.DefaultWorkingDrawing;
+        PageFormatDefinition sliceFormat = DrawingListPagination.ListFormat(request.Project.Album);
         int rowsPerPage = DrawingListPagination.RowsPerPage(
             WorkingDrawingPageLayout.Resolve(sliceFormat));
-        List<AlbumBuildPage> allRows = request.Sections
-            .SelectMany(section => section.Pages)
-            .ToList();
+        // Numbered by mark: Studio's own pages stand in the list too, as ЕХ-1, ЕХ-2 …,
+        // the same rows the Revit 01 carries (FrontMatterListRows).
+        bool marked = WorkingDrawingSheetNumbering.Applies(request.Project.Album);
+        List<WorkingDrawingFrontMatterLayout.ListRow> allRows = marked
+            ? FrontMatterListRows(
+                BuildingArchitectureConceptGeneratedPagePlanner.Create(request.Project),
+                request.Sections).ToList()
+            : request.Sections
+                .SelectMany(section => section.Pages)
+                .Select(page => new WorkingDrawingFrontMatterLayout.ListRow(
+                    page.Number, page.Title, page.Sheet.Entry.Discipline))
+                .ToList();
         int pageCount = Math.Max(1, plan.BatchCount);
         (int skip, int take) = DrawingListPagination.Slice(
             Math.Max(0, plan.BatchNumber - 1),
@@ -4201,6 +4209,7 @@ public sealed partial class PdfSharpAlbumWriter : IAlbumPdfWriter
             document,
             request,
             plan.Component,
+            marked ? plan.Number : plan.Component.Number,
             allRows.Skip(skip).Take(take).ToList(),
             skip,
             Math.Max(0, plan.BatchNumber - 1),
@@ -4211,7 +4220,8 @@ public sealed partial class PdfSharpAlbumWriter : IAlbumPdfWriter
         PdfDocument document,
         AlbumBuildRequest request,
         AlbumCompositionItem item,
-        IReadOnlyList<AlbumBuildPage> rows,
+        string pageNumber,
+        IReadOnlyList<WorkingDrawingFrontMatterLayout.ListRow> rows,
         int firstRowNumber,
         int pageIndex,
         int pageCount)
@@ -4227,12 +4237,12 @@ public sealed partial class PdfSharpAlbumWriter : IAlbumPdfWriter
 
         AlbumBuildPage generatedPage = CreateWorkingGeneratedPage(
             format,
-            item.Number,
+            pageNumber,
             pageCount > 1 && pageIndex > 0
                 // A continuation sheet says so. Two identically titled pages in
                 // a row read as a duplicate rather than as one list.
-                ? "ЗУРГИЙН ЖАГСААЛТ, ТАЙЛБАР БИЧИГ (үргэлжлэл)"
-                : "ЗУРГИЙН ЖАГСААЛТ, ТАЙЛБАР БИЧИГ",
+                ? DrawingListTitle(request.Project.Album, item) + " (үргэлжлэл)"
+                : DrawingListTitle(request.Project.Album, item),
             item.RoleAssignments);
         DrawWorkingDrawingSheetChrome(gfx, page, request.Project, generatedPage);
 
@@ -4272,23 +4282,27 @@ public sealed partial class PdfSharpAlbumWriter : IAlbumPdfWriter
         // columns is one somebody has to hold next to the first.
         DrawRow("Д/д", "Дугаар", "Хуудсны нэр", "Марк", true);
         int index = firstRowNumber + 1;
-        foreach (AlbumBuildPage buildPage in rows)
+        foreach (WorkingDrawingFrontMatterLayout.ListRow row in rows)
         {
             DrawRow(
                 index.ToString(System.Globalization.CultureInfo.InvariantCulture),
-                WorkingDrawingSheetNumbering.Applies(request.Project.Album)
-                    ? WorkingDrawingSheetNumbering.Label(buildPage.Sheet.Entry.Discipline, buildPage.Number)
-                    : buildPage.Number,
-                buildPage.Title,
+                row.Number,
+                row.Title,
                 // Was the source APPLICATION, printed as an English enum name -
                 // "Revit", "AutoCad", "Manual" - on a Mongolian sheet. Which
                 // program produced a drawing is an internal fact and does not
                 // belong on a document; the discipline mark does.
-                buildPage.Sheet.Entry.Discipline,
+                row.Mark,
                 false);
             index++;
         }
     }
+
+    /// <summary>A landscape album's list page carries no note, so it does not promise one.</summary>
+    private static string DrawingListTitle(AlbumDefinition album, AlbumCompositionItem item) =>
+        album.GeneralPlanIsTheSet && !string.IsNullOrWhiteSpace(item.Title)
+            ? item.Title
+            : "ЗУРГИЙН ЖАГСААЛТ, ТАЙЛБАР БИЧИГ";
 
     private static AlbumBuildPage CreateWorkingGeneratedPage(
         PageFormatDefinition format,

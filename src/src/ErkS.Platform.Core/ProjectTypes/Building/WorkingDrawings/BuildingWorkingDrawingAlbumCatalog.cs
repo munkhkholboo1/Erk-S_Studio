@@ -44,12 +44,17 @@ public static class BuildingWorkingDrawingAlbumCatalog
             workspace.Deliverables.Albums.FirstOrDefault(album => album.IsPrimary) ??
             workspace.Deliverables.Albums.FirstOrDefault();
 
+        // A landscape project is one album: it has no buildings to issue one each.
+        bool landscape = BuildingWorkingDrawingAlbumTemplate.IsLandscape(workspace.Identity.ProjectType);
         var wanted = workspace.BuildingGroups
+            .Where(_ => !landscape)
             .OrderBy(group => group.Order)
             .Select(group => (Id: BuildingAlbumId(group.Id), Title: AlbumTitle(group.Name)))
             .ToList();
         if (wanted.Count == 0)
-            wanted.Add((UnassignedBuildingAlbumId, AlbumTitle("")));
+            wanted.Add((UnassignedBuildingAlbumId, landscape
+                ? BuildingWorkingDrawingAlbumTemplate.TitleFor(workspace.Identity.ProjectType)
+                : AlbumTitle("")));
 
         var albums = new List<ProjectAlbumRecord>(wanted.Count);
         foreach ((string id, string title) in wanted)

@@ -34,14 +34,16 @@ public static partial class AlbumReviewChecklist
     /// «эрин бол загвар зургийн түвшинд байгаа төсөл … магадлал бол ажлын түвшинд шалгах зүйл»).
     /// </summary>
     public static bool AppliesTo(string? projectType, string? stageCode) =>
-        BuildingWorkingDrawingAlbumTemplate.Supports(projectType, stageCode);
+        BuildingWorkingDrawingAlbumTemplate.Supports(projectType, stageCode) &&
+        !BuildingWorkingDrawingAlbumTemplate.IsLandscape(projectType);
 
     public static IReadOnlyList<string> Review(AlbumBuildRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);
         var findings = new List<string>();
         AlbumDefinition album = request.Project.Album;
-        if (!string.Equals(album.TemplateId, BuildingWorkingDrawingAlbumTemplate.TemplateId, StringComparison.OrdinalIgnoreCase))
+        if (!string.Equals(album.TemplateId, BuildingWorkingDrawingAlbumTemplate.TemplateId, StringComparison.OrdinalIgnoreCase) ||
+            album.GeneralPlanIsTheSet)   // a landscape album: the building set's review does not apply
             return findings;
 
         List<AlbumBuildPage> pages = request.Sections.SelectMany(section => section.Pages).ToList();
