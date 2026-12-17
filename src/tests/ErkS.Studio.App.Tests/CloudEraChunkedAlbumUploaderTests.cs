@@ -196,6 +196,43 @@ public sealed class CloudEraChunkedAlbumUploaderTests
         }
     }
 
+    /// <summary>A cable fallen back to 10 Mbps cut every other piece, some three times running (2026-12-17).</summary>
+    [Fact]
+    public async Task APieceCutOnTheWaySeveralTimesStillArrives()
+    {
+        byte[] pdf = Encoding.ASCII.GetBytes("%PDF-1.4\n% vector-content\n%%EOF");
+        string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".pdf");
+        await File.WriteAllBytesAsync(path, pdf);
+        try
+        {
+            CuttingHandler handler = new(cuts: 4);
+            using HttpClient client = new(handler);
+            await CloudEraChunkedAlbumUploader.SendMissingChunksAsync(
+                client,
+                "http://127.0.0.1:5055",
+                "token-value",
+                "/uploads",
+                new StudioCloudAlbumUploadSession { UploadId = "upload1", ChunkSizeBytes = pdf.Length, TotalChunks = 1 },
+                path,
+                CancellationToken.None);
+
+            Assert.Equal(5, handler.Requests);
+            Assert.True(CloudEraChunkedAlbumUploader.RetryDelay(CloudEraChunkedAlbumUploader.ChunkAttempts) <= TimeSpan.FromSeconds(15));
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    private sealed class CuttingHandler(int cuts) : HttpMessageHandler
+    {
+        public int Requests { get; private set; }
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
+            Task.FromResult(new HttpResponseMessage(++Requests <= cuts ? HttpStatusCode.RequestTimeout : HttpStatusCode.OK));
+    }
+
     private sealed class RecordingHandler(
         int chunkSize,
         byte[] expectedFile,

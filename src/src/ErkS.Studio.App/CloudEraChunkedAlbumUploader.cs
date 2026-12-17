@@ -11,7 +11,17 @@ namespace ErkS.Studio;
 
 internal static class CloudEraChunkedAlbumUploader
 {
-    public const int PreferredChunkBytes = 8 * 1024 * 1024;
+    /// <summary>
+    /// Small enough to pass between two stalls of a bad line: on a cable fallen back to
+    /// 10 Mbps an 8 MB piece took 15 s, and half of them were cut on the way (2026-12-17).
+    /// </summary>
+    public const int PreferredChunkBytes = 2 * 1024 * 1024;
+
+    /// <summary>One piece is tried this often, waiting longer each time, before the upload gives up.</summary>
+    internal const int ChunkAttempts = 10;
+
+    internal static TimeSpan RetryDelay(int attempt) =>
+        TimeSpan.FromMilliseconds(Math.Min(15_000, 250 * Math.Pow(2, Math.Max(0, attempt - 1))));
     public const int MaximumAcceptedChunkBytes = 12 * 1024 * 1024;
 
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
@@ -158,7 +168,7 @@ internal static class CloudEraChunkedAlbumUploader
         string chunkSha256,
         CancellationToken cancellationToken)
     {
-        const int attempts = 3;
+        const int attempts = ChunkAttempts;
         for (int attempt = 1; attempt <= attempts; attempt++)
         {
             try
@@ -183,7 +193,7 @@ internal static class CloudEraChunkedAlbumUploader
             {
             }
 
-            await Task.Delay(TimeSpan.FromMilliseconds(250 * attempt), cancellationToken).ConfigureAwait(true);
+            await Task.Delay(RetryDelay(attempt), cancellationToken).ConfigureAwait(true);
         }
 
         throw new StudioAccountException("Альбумын хэсгийг Cloud ERA server рүү илгээж чадсангүй.");
