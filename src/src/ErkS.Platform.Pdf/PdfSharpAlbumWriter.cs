@@ -33,6 +33,7 @@ public sealed partial class PdfSharpAlbumWriter : IAlbumPdfWriter
             ComputeCanonicalTitleBlockSignature(request.Project));
         var components = new Dictionary<string, AlbumBuildComponent>(StringComparer.OrdinalIgnoreCase);
         int componentOrder = 0;
+        var markByPageNumber = new Dictionary<int, string>();
 
         void RecordComponent(
             string code,
@@ -69,6 +70,7 @@ public sealed partial class PdfSharpAlbumWriter : IAlbumPdfWriter
                     continue;
                 }
 
+                markByPageNumber[page] = sourcePage.Sheet.Entry.Discipline ?? "";
                 int componentPageOffset = page - firstPageIndex - 1;
                 int nativePageNumber = sourcePage.Sheet.Entry.PdfPageNumber > 0
                     ? sourcePage.Sheet.Entry.PdfPageNumber + componentPageOffset
@@ -220,6 +222,12 @@ public sealed partial class PdfSharpAlbumWriter : IAlbumPdfWriter
         if (!string.IsNullOrEmpty(directory))
         {
             Directory.CreateDirectory(directory);
+        }
+
+        if (WorkingDrawingSheetNumbering.Applies(request.Project.Album))
+        {
+            foreach (AlbumBuildComponent component in components.Values)
+                WorkingDrawingSheetNumbering.KeepPrintedOrder(component.Pages, markByPageNumber);
         }
 
         var pageCount = document.PageCount;

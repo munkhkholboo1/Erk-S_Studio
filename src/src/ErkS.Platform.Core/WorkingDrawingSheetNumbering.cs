@@ -98,6 +98,34 @@ public static class WorkingDrawingSheetNumbering
         return double.Parse(text[start..end], CultureInfo.InvariantCulture);
     }
 
+    /// <summary>
+    /// Sort keys for one component whose sheets carry more than one mark: the place each page
+    /// has in the album goes in front of its sheet number.
+    /// </summary>
+    /// <remarks>
+    /// 🔴 OWNER, 2026-12-17 (Dornod): the server orders a component's pages by these keys, and the
+    /// key began with the bare sheet number - which starts again at 1 for every mark. One source
+    /// carrying ЕТ and БА came back shuffled: БА-1, ЕТ-1, ЕТ-2, БА-2 … One mark keeps its keys as
+    /// they were, so albums already in the Cloud are not sent again for nothing.
+    /// </remarks>
+    public static void KeepPrintedOrder(
+        IReadOnlyList<AlbumBuildComponentPage> pages,
+        IReadOnlyDictionary<int, string> markByPageNumber)
+    {
+        ArgumentNullException.ThrowIfNull(pages);
+        ArgumentNullException.ThrowIfNull(markByPageNumber);
+        int marks = pages
+            .Select(page => MarkOf(markByPageNumber.GetValueOrDefault(page.PageNumber)))
+            .Distinct(StringComparer.Ordinal)
+            .Count();
+        if (marks < 2)
+            return;
+
+        int place = 0;
+        foreach (AlbumBuildComponentPage page in pages.OrderBy(page => page.PageNumber))
+            page.SortKey = string.Create(CultureInfo.InvariantCulture, $"{++place:D6}|{page.SortKey}");
+    }
+
     /// <summary>The n-th sheet of a mark, as it prints: «1», «2» …</summary>
     public static string Number(int ordinal) =>
         Math.Max(1, ordinal).ToString(CultureInfo.InvariantCulture);

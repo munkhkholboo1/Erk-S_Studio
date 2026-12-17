@@ -111,7 +111,7 @@ public sealed class AlbumBuildComponentPage
     public string Title { get; init; } = "";
     public string NativeSheetId { get; init; } = "";
     public int NativePageNumber { get; init; }
-    public string SortKey { get; init; } = "";
+    public string SortKey { get; set; } = "";
     public string SectionKey { get; init; } = "";
     public string SequenceKey { get; init; } = "";
 }
