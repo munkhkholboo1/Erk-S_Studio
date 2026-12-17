@@ -45,11 +45,11 @@ internal static class ProjectInformationSaveReconciler
             AddDifference(differences, "ProjectType", request.ProjectType, information.ProjectDomain);
             AddDifference(differences, "StageType", request.StageType, information.StageType);
             AddDifference(differences, "Name", request.Name, project.Name);
-            AddDifference(
+            AddAddressDifference(
                 differences,
                 "Location",
                 request.Location,
-                information.Location);
+                ServerAddress(information.Location, foundation));
             AddDifference(
                 differences,
                 "BuildingPurpose",
@@ -102,7 +102,11 @@ internal static class ProjectInformationSaveReconciler
                     "Foundation.ClientRepresentativeName",
                     request.Foundation.ClientRepresentativeName,
                     initiation.ClientRepresentativeName);
-                AddDifference(differences, "Foundation.SiteAddress", request.Foundation.SiteAddress, initiation.SiteAddress);
+                AddAddressDifference(
+                    differences,
+                    "Foundation.SiteAddress",
+                    request.Foundation.SiteAddress,
+                    ServerAddress(information.Location, foundation));
                 AddDifference(differences, "Foundation.LandReference", request.Foundation.LandReference, initiation.LandReference);
                 AddDifference(
                     differences,
@@ -243,6 +247,33 @@ internal static class ProjectInformationSaveReconciler
             AtdSummary = pending.Foundation.AtdSummary,
         },
     };
+
+    /// <summary>
+    /// Whether a queued edit already says what the server says - then there is nothing left to
+    /// send, and keeping it queued would hold the title block back with it.
+    /// </summary>
+    public static bool IsAlreadyOnServer(
+        PendingProjectInformationUpdate pending,
+        StudioCloudProjectDetail server) =>
+        Compare(CreateRequest(pending), server, pending.QueuedAtUtc, pending.BaseConcurrencyToken)
+            .AcceptedByServer;
+
+    private static string ServerAddress(string? location, StudioCloudProjectFoundation? foundation)
+    {
+        string address = Clean(location);
+        return address.Length > 0 ? address : Clean(foundation?.InitiationBasis?.SiteAddress);
+    }
+
+    /// <summary>The server does not erase a site address on a blank; a blank is not an edit.</summary>
+    private static void AddAddressDifference(
+        ICollection<string> differences,
+        string field,
+        string? requested,
+        string? canonical)
+    {
+        if (Clean(requested).Length > 0)
+            AddDifference(differences, field, requested, canonical);
+    }
 
     private static void AddDifference(
         ICollection<string> differences,

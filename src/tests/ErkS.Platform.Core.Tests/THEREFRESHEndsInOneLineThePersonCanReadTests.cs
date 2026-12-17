@@ -134,7 +134,7 @@ public sealed class WORKWaitingOnAPermissionIsSaidAsSuchTests
         string line = report.SummaryLineMn(new AlbumRefreshSummaryCounts(17, 44, 63, 7) { BlockedCount = 7 });
 
         Assert.StartsWith("✓ Альбум бэлэн — 17 хуудас (44 PDF хуудас), Cloud R63", line, StringComparison.Ordinal);
-        Assert.Contains("7 өөрчлөлт эрх хүлээж байна", line, StringComparison.Ordinal);
+        Assert.Contains("7 хэсэг энэ компьютероос илгээгдэхгүй", line, StringComparison.Ordinal);
         Assert.DoesNotContain("чадсангүй", line, StringComparison.Ordinal);
     }
 }

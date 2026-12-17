@@ -4,6 +4,23 @@ namespace ErkS.Platform.Core.Tests;
 
 public sealed class ProjectCanonicalSyncServiceTests
 {
+    /// <summary>Dornod, 2026-12-17: Location blank, the address in the foundation - seen before and after.</summary>
+    [Fact]
+    public void ABlankMirrorTakesTheAddressTheServerKeepsInItsFoundation()
+    {
+        ProjectWorkspace project = Project();
+        ProjectServerSnapshot snapshot = Snapshot();
+        snapshot.Information.Location = "";
+        snapshot.Foundation = SnapshotFoundation();
+        snapshot.Foundation.InitiationBasis.SiteAddress = "Дорнод аймаг, Хэрлэн сум, 9-р баг";
+        ProjectCanonicalSyncService.Apply(project, snapshot);
+        project.Foundation.InitiationBasis.SiteAddress = "";
+
+        ProjectCanonicalSyncService.Apply(project, snapshot);
+
+        Assert.Equal("Дорнод аймаг, Хэрлэн сум, 9-р баг", project.Foundation.InitiationBasis.SiteAddress);
+    }
+
     [Fact]
     public void Apply_PreservesPendingProjectCodeWhileKeepingServerCodeInCloudSnapshot()
     {

@@ -207,10 +207,12 @@ public sealed record AlbumRefreshReport
         int waiting = Math.Max(0, counts.PendingCount - blocked);
         facts.Add($"хүлээгдэж буй {waiting}");
         string tail = string.Join(", ", facts);
-        // Work waiting on a permission is not this run failing: said for what it is, after a
+        // Not «төслийн админ»: a project admin read that about a page whose source simply is
+        // not on this computer (2026-12-17). The preview names the reason for each.
+        // Work this computer cannot send is not this run failing: said for what it is, after a
         // verdict that stays ready (Erin, 2026-10-31: R63 complete, «⚠ бүрэн бус» on 7 blocked).
         string permission = blocked > 0
-            ? $" · {blocked} өөрчлөлт эрх хүлээж байна (төслийн админ)"
+            ? $" · {blocked} хэсэг энэ компьютероос илгээгдэхгүй"
             : "";
 
         if (!AnyStepFailed && !StoppedEarly && waiting == 0)

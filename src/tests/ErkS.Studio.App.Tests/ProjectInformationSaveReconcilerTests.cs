@@ -5,6 +5,29 @@ namespace ErkS.Studio.App.Tests;
 
 public sealed class ProjectInformationSaveReconcilerTests
 {
+    /// <summary>Dornod, 2026-12-17: the address lives in the server's foundation only, the mirror had it blank.</summary>
+    [Fact]
+    public void ABlankAddressAgainstTheServersOwnAddressIsNotAnEditWaitingToGo()
+    {
+        StudioCloudProjectInformationUpdateRequest request = CreateRequest();
+        StudioCloudProjectDetail response = CreateResponse();
+        response.ProjectInformation!.Location = "";
+        response.Foundation!.InitiationBasis!.SiteAddress = "Дорнод аймаг, Хэрлэн сум, 9-р баг";
+        request.Location = "";
+        request.Foundation.SiteAddress = "";
+        PendingProjectInformationUpdate queued =
+            ProjectInformationSaveReconciler.CreatePendingUpdate(request, DateTimeOffset.UtcNow, "token");
+
+        Assert.True(ProjectInformationSaveReconciler.IsAlreadyOnServer(queued, response));
+
+        queued.Foundation.SiteAddress = "Өөр хаяг";
+        Assert.False(ProjectInformationSaveReconciler.IsAlreadyOnServer(queued, response));
+
+        queued.Foundation.SiteAddress = "";
+        queued.Name = "Шинэ нэр";
+        Assert.False(ProjectInformationSaveReconciler.IsAlreadyOnServer(queued, response));
+    }
+
     [Fact]
     public void Compare_WhenServerRetainsEarlierCanonicalValues_PreservesPendingRequest()
     {

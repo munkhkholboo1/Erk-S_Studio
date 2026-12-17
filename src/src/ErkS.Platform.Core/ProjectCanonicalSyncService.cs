@@ -75,10 +75,16 @@ public static class ProjectCanonicalSyncService
             serverProjectName,
             Clean(previous.Name),
             project.Identity.Name);
-        string siteAddress = Resolve(
-            Clean(information.Location),
-            Clean(previousInformation.Location),
-            basis.SiteAddress);
+        // The server keeps the site address in the foundation, and a project whose address was
+        // set on the server alone carries no Location at all (Dornod, 2026-12-17): reading only
+        // Location left the mirror blank, and the blank then looked like an edit waiting to go.
+        string serverSiteAddress = FirstValue(information.Location, serverBasis.SiteAddress);
+        string siteAddress = FirstValue(
+            Resolve(
+                serverSiteAddress,
+                FirstValue(previousInformation.Location, previousBasis.SiteAddress),
+                basis.SiteAddress),
+            serverSiteAddress);
         string landReference = Resolve(
             serverFoundation.IsAvailable
                 ? Clean(serverBasis.LandReference)

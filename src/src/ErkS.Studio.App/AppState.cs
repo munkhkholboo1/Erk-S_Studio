@@ -333,6 +333,11 @@ public sealed class AppState : IDisposable
         string localProjectType = Project.Identity.ProjectType;
         string localStageCode = Project.Identity.StageCode;
         string localStageName = Project.Identity.StageName;
+        if (Project.Cloud.PendingProjectInformation is { } queued &&
+            ProjectInformationSaveReconciler.IsAlreadyOnServer(queued, cloudProject))
+        {
+            Project.Cloud.PendingProjectInformation = null;
+        }
         ProjectCanonicalSyncService.Apply(Project, ToServerSnapshot(cloudProject));
         StudioCloudProjectInformation cloudInformation = cloudProject.ProjectInformation ?? new();
         // During creation the user's explicit classification is authoritative.

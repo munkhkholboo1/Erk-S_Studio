@@ -81,6 +81,10 @@ public sealed class CloudSyncPreviewPlannerTests
         Assert.Contains(
             plan.Blocked,
             item => item.Code == "canonical-title-block");
+        // The admin is not sent to ask for the admin's right (2026-12-17).
+        Assert.All(
+            plan.Blocked,
+            item => Assert.DoesNotContain("эрх шаардлагатай", item.Detail, StringComparison.Ordinal));
     }
 
     [Fact]

@@ -211,7 +211,10 @@ internal static class CloudSyncPreviewPlanner
             "Төслийн мэдээлэл",
             "Төслийн нэр, хаяг, захиалагч болон суурь мэдээлэл",
             uploads,
-            blocked);
+            blocked,
+            canManageCanonical
+                ? "Энэ засвар Sync-ээр илгээгддэггүй: «Төслийн мэдээлэл» › Засварлах › Хадгалах дарж илгээнэ."
+                : "");
 
         bool pendingCompany = project.Foundation.DesignCompany.AssignmentSource.Equals(
             "StudioCloudPending",
@@ -223,7 +226,10 @@ internal static class CloudSyncPreviewPlanner
             "Зураг төслийн байгууллага",
             "Сонгосон байгууллага болон төслийн company snapshot",
             uploads,
-            blocked);
+            blocked,
+            canManageCanonical
+                ? "Энэ сонголт Sync-ээр илгээгддэггүй: төслийн байгууллагыг сонгож дахин хадгална."
+                : "");
 
         // The server can ask for its album to be put back in its own order
         // with no component to send - after its order policy changed (Batnasan,
@@ -257,7 +263,10 @@ internal static class CloudSyncPreviewPlanner
             "Булангийн хүснэгтийн мэдээлэл",
             "Төсөл, байгууллага, оролцогчдын каноник мэдээллийг бүх хуудсанд шинэчилнэ",
             uploads,
-            blocked);
+            blocked,
+            canManageCanonical
+                ? "Төслийн мэдээллийн хүлээгдэж буй засвар хадгалагдсаны дараа илгээгдэнэ."
+                : "");
 
         IReadOnlyList<ProjectSourceSyncCandidate> pendingSources =
             ProjectCloudSyncMetadata.PendingSourcePackages(project);
@@ -434,8 +443,11 @@ internal static class CloudSyncPreviewPlanner
         string title,
         string detail,
         ICollection<CloudSyncChangeItem> uploads,
-        ICollection<CloudSyncChangeItem> blocked)
+        ICollection<CloudSyncChangeItem> blocked,
+        string blockedReason = "")
     {
+        // blockedReason: the person does hold the right and something else is in the way -
+        // a project admin was told to get the admin's right (2026-12-17).
         if (!pending)
             return;
 
@@ -445,7 +457,9 @@ internal static class CloudSyncPreviewPlanner
             title,
             canManage
                 ? detail
-                : "ProjectAdmin эсвэл DesignCompanyAdmin эрх шаардлагатай. Локал өөрчлөлт pending хэвээр үлдэнэ.");
+                : blockedReason.Length > 0
+                    ? blockedReason
+                    : "ProjectAdmin эсвэл DesignCompanyAdmin эрх шаардлагатай. Локал өөрчлөлт pending хэвээр үлдэнэ.");
         if (canManage)
             uploads.Add(item);
         else
