@@ -195,6 +195,8 @@ internal sealed partial class ShellView
                 return await BridgeRemoveSourceAsync(request);
             case "atd-add":
                 return await BridgeAtdAddAsync(request);
+            case "company-doc":
+                return await BridgeCompanyDocAsync(request);
             case "import-front-matter":
                 return BridgeImportFrontMatter(request);
             case "album-save":

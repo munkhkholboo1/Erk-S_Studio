@@ -390,7 +390,10 @@ internal sealed partial class ShellView
         RefreshCompanyDocumentLists();
     }
 
-    private void AddCompanyDocuments(string category)
+    private void AddCompanyDocuments(string category) => AddCompanyDocuments(category, null);
+
+    // the button's dialog, or the files the bridge names (company-doc) -- one path
+    private void AddCompanyDocuments(string category, IReadOnlyList<string>? files)
     {
         if (companyEditorMode == CompanyEditorMode.View ||
             companySaveInProgress ||
@@ -407,7 +410,7 @@ internal sealed partial class ShellView
             : "Тусгай зөвшөөрөл";
         CompanyLibraryStore store = EnsureCompanyLibraryStore();
         int previousCount = target.Count;
-        foreach (string sourcePath in ChooseDocumentFiles(title + " сонгох"))
+        foreach (string sourcePath in files ?? ChooseDocumentFiles(title + " сонгох"))
         {
             try
             {
