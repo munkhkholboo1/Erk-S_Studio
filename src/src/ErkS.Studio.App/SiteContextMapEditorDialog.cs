@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text.Json;
@@ -667,6 +667,36 @@ internal sealed class SiteContextMapEditorControl : UserControl, IDisposable
                 SelectPane(pane);
         };
         return pane;
+    }
+
+    /// <summary>
+    /// The bridge's «site-map»: every pane as the person does it -- select, «Засварлах», «Хадгалах» (the same capture) --
+    /// then «Болсон». The pane keeps the framing it opened with (the project's site, or the person's earlier one).
+    /// </summary>
+    public async Task<string> SaveAllPanesForBridgeAsync(TimeSpan timeout)
+    {
+        DateTime until = DateTime.UtcNow + timeout;
+        while (!(mapsInitialized && AllPanes().All(pane => pane.IsInitialized)))
+        {
+            if (DateTime.UtcNow > until)
+                throw new TimeoutException("Газрын зураг ачаалагдаж дууссангүй.");
+            await Task.Delay(250);
+        }
+        var notes = new List<string>();
+        foreach (MapPane pane in AllPanes().ToList())
+        {
+            SelectPane(pane);
+            await BeginEditAsync();
+            await SaveSelectedMapAsync();
+            notes.Add(statusText.Text);
+            if (editingPane is not null)
+            {
+                await CancelEditAsync();
+                throw new InvalidOperationException(string.Join(" · ", notes));
+            }
+        }
+        Completed?.Invoke(HasSavedChanges);
+        return string.Join(" · ", notes);
     }
 
     private void SelectPane(MapPane pane)

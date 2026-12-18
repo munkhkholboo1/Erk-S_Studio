@@ -55,4 +55,31 @@ internal sealed partial class ShellView
             new { organization = selectedCompanyEntry?.Profile.OrganizationId, category, added = target.Count - before },
             statusText.Text);
     }
+
+    /// <summary>
+    /// site-map: «Байршлын схем / Орчны тойм» › each map › Засварлах › Хадгалах › Болсон -- the editor's own calls.
+    /// </summary>
+    private async Task<StudioBridgeResponse> BridgeSiteMapAsync(StudioBridgeRequest request)
+    {
+        if (!state.HasOpenProject)
+            return StudioBridgeProtocol.Refuse(request.Id, "no_project", "Нээлттэй төсөл алга. Эхлээд «open-project».");
+        if (!EnsureSiteContextEditPermission())
+            return StudioBridgeProtocol.Refuse(request.Id, "not_editable", statusText.Text);
+        EditSiteContextMaps();
+        DateTime until = DateTime.UtcNow.AddSeconds(30);
+        while (inlineSiteContextEditor is null && DateTime.UtcNow < until)
+            await Task.Delay(200);
+        SiteContextMapEditorControl? editor = inlineSiteContextEditor;
+        if (editor is null)
+            return StudioBridgeProtocol.Refuse(request.Id, "no_editor", statusText.Text);
+        try
+        {
+            string note = await editor.SaveAllPanesForBridgeAsync(TimeSpan.FromSeconds(90));
+            return StudioBridgeProtocol.Accept(request.Id, new { saved = true }, note);
+        }
+        catch (Exception exception) when (exception is TimeoutException or InvalidOperationException)
+        {
+            return StudioBridgeProtocol.Refuse(request.Id, "save_failed", exception.Message);
+        }
+    }
 }
