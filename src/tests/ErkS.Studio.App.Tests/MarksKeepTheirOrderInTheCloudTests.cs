@@ -1,3 +1,7 @@
+// The shared merge (ErkS.AlbumMerge) is compiled in only when the server
+// repository sits beside this one; a checkout of this repository alone (CI)
+// has none, so this test is built only where the merge is.
+#if ERKS_ALBUM_MERGE
 using ErkS.AlbumMerge;
 using ErkS.Platform.Core;
 
@@ -59,3 +63,4 @@ public sealed class MarksKeepTheirOrderInTheCloudTests
         Assert.Equal(pages.Select(page => page.PageNumber), CloudOrder(pages));
     }
 }
+#endif
