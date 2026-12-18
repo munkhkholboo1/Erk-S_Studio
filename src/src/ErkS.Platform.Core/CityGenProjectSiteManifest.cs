@@ -19,6 +19,41 @@ public static class CityGenProjectSiteManifestContract
     public const int CurrentSchemaVersion = 1;
     public const string SidecarSuffix = ".erks-citygen-site.json";
 
+    /// <summary>
+    /// Erk-S CAD (EC) writes the same manifest into its source's inbox folder
+    /// (next to the sheet package it delivers), not beside the .erks: the inbox
+    /// is Studio-owned and exists even when the source is bound by folder.
+    /// </summary>
+    public const string ErkSCadInboxFileName = "erks-cad" + SidecarSuffix;
+
+    /// <summary>
+    /// Source kinds whose general plan may supply the project site (boundary,
+    /// plan features) and control the location scheme: AutoCAD/CityGen DWG and
+    /// Erk-S CAD. One predicate, used by the reconciler and the editing policy.
+    /// </summary>
+    public static bool IsSiteSourceKind(DesignSourceKind kind) =>
+        kind is DesignSourceKind.AutoCad or DesignSourceKind.CityGen or DesignSourceKind.ErkSCad;
+
+    /// <summary>Where the project-site manifest of <paramref name="source"/> is expected.</summary>
+    public static string ResolveSidecarPath(ProjectDesignSource source)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        if (source.Kind == DesignSourceKind.ErkSCad)
+        {
+            if (string.IsNullOrWhiteSpace(source.InboxFolder))
+                return "";
+            try
+            {
+                return Path.Combine(Path.GetFullPath(source.InboxFolder.Trim()), ErkSCadInboxFileName);
+            }
+            catch
+            {
+                return "";
+            }
+        }
+        return ResolveSidecarPath(source.NativeDocumentPath);
+    }
+
     public static string ResolveSidecarPath(string? nativeDocumentPath)
     {
         if (string.IsNullOrWhiteSpace(nativeDocumentPath))
@@ -212,7 +247,7 @@ public static class CityGenProjectSiteReconciler
     {
         foreach (ProjectDesignSource source in sources.Where(source =>
                      source is not null &&
-                     (source.Kind is DesignSourceKind.AutoCad or DesignSourceKind.CityGen) &&
+                     CityGenProjectSiteManifestContract.IsSiteSourceKind(source.Kind) &&
                      !ProjectDesignSourceClassification.IsExplicitlyBuilding(source)))
         {
             string explicitPath = source.Metadata.TryGetValue("CityGenProjectSiteManifestPath", out string? configured)
@@ -220,7 +255,7 @@ public static class CityGenProjectSiteReconciler
                 : "";
             string path = !string.IsNullOrWhiteSpace(explicitPath)
                 ? TryGetFullPath(explicitPath)
-                : CityGenProjectSiteManifestContract.ResolveSidecarPath(source.NativeDocumentPath);
+                : CityGenProjectSiteManifestContract.ResolveSidecarPath(source);
             if (!string.IsNullOrWhiteSpace(path))
                 yield return (source, path);
         }
@@ -237,8 +272,8 @@ public static class CityGenProjectSiteReconciler
             throw new InvalidDataException(
                 $"Unsupported CityGen project-site schema '{manifest.Schema}' v{manifest.SchemaVersion}.");
         }
-        if (manifest.SourceCrs.Epsg is < 32645 or > 32650)
-            throw new InvalidDataException("CityGen project site must use UTM84-45N through UTM84-50N.");
+        if (manifest.SourceCrs.Epsg is < 32645 or > 32651)
+            throw new InvalidDataException("Project site must use UTM84-45N through UTM84-51N.");
         if (!manifest.Geometry.Type.Equals("Polygon", StringComparison.OrdinalIgnoreCase) ||
             manifest.Geometry.Coordinates.Count == 0)
         {

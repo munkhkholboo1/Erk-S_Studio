@@ -423,6 +423,62 @@ public sealed class SiteContextMapTests : IDisposable
     }
 
     [Fact]
+    public void ErkSCadGeneralPlanSource_SuppliesSiteFromInboxManifestAndControlsSiteContext()
+    {
+        string inbox = Path.Combine(workDirectory, "ec-source", "deliveries");
+        Directory.CreateDirectory(inbox);
+        string sidecarPath = Path.Combine(inbox, CityGenProjectSiteManifestContract.ErkSCadInboxFileName);
+        WriteCityGenSidecar(sidecarPath, areaSquareMeters: 4_321, eastLongitude: 106.92, includePlanFeatures: true);
+
+        ProjectWorkspace project = ProjectWorkspaceStore.Create("MAP-EC", "Erk-S CAD map project");
+        var source = new ProjectDesignSource
+        {
+            Id = "ec-source",
+            Kind = DesignSourceKind.ErkSCad,
+            Name = "EC - General plan",
+            NativeDocumentTitle = "plan.erks",
+            NativeDocumentPath = Path.Combine(workDirectory, "plan.erks"),
+            InboxFolder = inbox,
+        };
+        ProjectDesignSourceClassification.SetExplicitPurpose(source, ProjectDesignSourcePurpose.GeneralPlan);
+        project.Sources.Add(source);
+
+        Assert.Equal(sidecarPath, CityGenProjectSiteManifestContract.ResolveSidecarPath(source));
+        Assert.Contains(sidecarPath, CityGenProjectSiteReconciler.EnumerateSidecarPaths(project.Sources));
+
+        CityGenProjectSiteReconciliationResult imported = CityGenProjectSiteReconciler.Reconcile(project);
+
+        Assert.True(imported.Imported);
+        Assert.Equal("ec-source", project.SiteContext.Boundary.SourceId);
+        Assert.Equal(4_321, project.SiteContext.Boundary.AreaSquareMeters);
+        Assert.NotEmpty(project.SiteContext.PlanFeatures.Roads);
+        Assert.NotEmpty(project.SiteContext.PlanFeatures.Buildings);
+
+        ProjectSiteContextEditAuthority authority =
+            ProjectSiteContextEditingPolicy.Resolve(project, "owner@erks.local");
+        Assert.True(authority.CanEdit, authority.Message);
+        Assert.Equal("ec-source", authority.SourceId);
+    }
+
+    [Fact]
+    public void ErkSCadSourceWithoutGeneralPlanPurpose_DoesNotControlSiteContext()
+    {
+        ProjectWorkspace project = ProjectWorkspaceStore.Create("MAP-EC2", "Erk-S CAD diagrams");
+        var source = new ProjectDesignSource
+        {
+            Id = "ec-diagrams",
+            Kind = DesignSourceKind.ErkSCad,
+            Name = "EC - Diagrams",
+            InboxFolder = Path.Combine(workDirectory, "ec-diagrams"),
+        };
+        ProjectDesignSourceClassification.SetExplicitPurpose(source, ProjectDesignSourcePurpose.Building);
+        project.Sources.Add(source);
+
+        Assert.Empty(CityGenProjectSiteReconciler.EnumerateSidecarPaths(project.Sources));
+        Assert.False(ProjectSiteContextEditingPolicy.Resolve(project, "owner@erks.local").CanEdit);
+    }
+
+    [Fact]
     public void SiteContextEditingPolicy_AllowsOnlyCanonicalGeneralPlanCustodian()
     {
         ProjectWorkspace project = CloudProjectWithSiteBoundary(

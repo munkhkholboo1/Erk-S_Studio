@@ -150,7 +150,7 @@ public static class ProjectSiteContextEditingPolicy
             if (string.IsNullOrWhiteSpace(canonicalSourceKey))
             {
                 message =
-                    "AutoCAD/CityGen эх үүсвэрээ Ерөнхий төлөвлөгөө гэж ангилсны дараа " +
+                    "AutoCAD/CityGen эсвэл Erk-S CAD эх үүсвэрээ Ерөнхий төлөвлөгөө гэж ангилсны дараа " +
                     "байршлын зураг засах эрх нээгдэнэ.";
             }
             else if (CanonicalSourceIsGoneFromProject(project))
@@ -172,10 +172,10 @@ public static class ProjectSiteContextEditingPolicy
                 sourceKey: canonicalSourceKey,
                 ownerEmail: canonicalOwnerEmail);
         }
-        if (localSource.Kind is not (DesignSourceKind.AutoCad or DesignSourceKind.CityGen))
+        if (!CityGenProjectSiteManifestContract.IsSiteSourceKind(localSource.Kind))
         {
             return Denied(
-                "Байршлын схемийг зөвхөн AutoCAD/CityGen ерөнхий төлөвлөгөөний эх үүсвэрээс удирдана.",
+                "Байршлын схемийг зөвхөн AutoCAD/CityGen эсвэл Erk-S CAD ерөнхий төлөвлөгөөний эх үүсвэрээс удирдана.",
                 localSource.Id,
                 ProjectCloudSyncMetadata.CloudSourceKey(localSource));
         }
@@ -295,7 +295,7 @@ public static class ProjectSiteContextEditingPolicy
         string currentUserEmail)
     {
         List<ProjectDesignSource> candidates = (project.Sources ?? [])
-            .Where(source => source.Kind is DesignSourceKind.AutoCad or DesignSourceKind.CityGen)
+            .Where(source => CityGenProjectSiteManifestContract.IsSiteSourceKind(source.Kind))
             .ToList();
         if (!string.IsNullOrWhiteSpace(canonicalSourceKey))
         {

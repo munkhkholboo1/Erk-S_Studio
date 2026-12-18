@@ -102,8 +102,10 @@ public sealed class ALOCKNamingADeletedSourceSaysSOTests
         project.Sources.Add(new ProjectDesignSource
         {
             Id = RetiredKey,
-            Kind = DesignSourceKind.ErkSCad,
-            Name = "Erk-S CAD диаграм",
+            // Erk-S CAD may hold the scheme since 2026-12-18 (its general plan supplies the site
+            // like AutoCAD/CityGen), so a PDF source is the kind that still cannot.
+            Kind = DesignSourceKind.Pdf,
+            Name = "PDF диаграм",
         });
 
         ProjectSiteContextEditAuthority authority =
