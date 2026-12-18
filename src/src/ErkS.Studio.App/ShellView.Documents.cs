@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using ErkS.Platform.Core;
@@ -224,7 +224,19 @@ internal sealed partial class ShellView
         }
 
         int previousCount = atdDocumentDrafts.Count;
-        foreach (string sourcePath in ChooseDocumentFiles("АТД-ийн батлагдсан хуулбар сонгох"))
+        AddAtdDocumentFiles(ChooseDocumentFiles("АТД-ийн батлагдсан хуулбар сонгох"));
+        RefreshAtdDocumentList();
+        RefreshFoundationEditUi();
+        if (atdDocumentDrafts.Count > previousCount)
+            SetStatus("АТД-ийн хуулбар сонгогдлоо. Төслийн мэдээллийг Хадгалах дарна уу.");
+    }
+
+    /// <summary>«АТД нэмэх» товч ба гүүрийн «atd-add»-ийн нэг функц: сонгосон файлуудыг төсөлд хадгалж ноорогт нэмнэ.</summary>
+    private void AddAtdDocumentFiles(IEnumerable<string> sourcePaths)
+    {
+        if (state.ProjectPath is null)
+            return;
+        foreach (string sourcePath in sourcePaths)
         {
             try
             {
@@ -253,10 +265,6 @@ internal sealed partial class ShellView
                 SetStatus($"АТД-ийн хуулбар нэмсэнгүй: {exception.Message}");
             }
         }
-        RefreshAtdDocumentList();
-        RefreshFoundationEditUi();
-        if (atdDocumentDrafts.Count > previousCount)
-            SetStatus("АТД-ийн хуулбар сонгогдлоо. Төслийн мэдээллийг Хадгалах дарна уу.");
     }
 
     private void RemoveAtdDocument()

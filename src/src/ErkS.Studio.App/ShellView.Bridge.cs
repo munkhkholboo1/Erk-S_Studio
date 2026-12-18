@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.IO;
 using System.Reflection;
 using System.Windows;
@@ -193,6 +193,8 @@ internal sealed partial class ShellView
                 return BridgeRelinkSource(request);
             case "remove-source":
                 return await BridgeRemoveSourceAsync(request);
+            case "atd-add":
+                return await BridgeAtdAddAsync(request);
             case "import-front-matter":
                 return BridgeImportFrontMatter(request);
             case "album-save":
