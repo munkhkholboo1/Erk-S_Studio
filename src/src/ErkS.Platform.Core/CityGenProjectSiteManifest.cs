@@ -1,4 +1,4 @@
-using System.Security.Cryptography;
+﻿using System.Security.Cryptography;
 using System.Text.Json;
 
 namespace ErkS.Platform.Core;
@@ -98,10 +98,22 @@ public static class CityGenProjectSiteReconciler
         ArgumentNullException.ThrowIfNull(project);
         ArgumentNullException.ThrowIfNull(sources);
         project.SiteContext ??= new ProjectSiteContextMap();
+        bool rebound = false;
+        // A site context recorded under another project id (a copy kept from before the project took its Cloud id) is
+        // never drawn -- CreateProjectSnapshot refuses it -- yet the reconciler kept filling it in: the album's site page
+        // stayed «Газрын зураг тохируулаагүй» while the source sent its boundary and maps. This project's sources own it.
+        if (!string.IsNullOrWhiteSpace(project.ProjectId) &&
+            !string.IsNullOrWhiteSpace(project.SiteContext.OwnerProjectId) &&
+            !project.SiteContext.OwnerProjectId.Equals(project.ProjectId.Trim(), StringComparison.OrdinalIgnoreCase) &&
+            project.Sources.Any(source => CityGenProjectSiteManifestContract.IsSiteSourceKind(source.Kind)))
+        {
+            project.SiteContext.OwnerProjectId = project.ProjectId.Trim();
+            rebound = true;
+        }
         project.SiteContext.Normalize(project.ProjectId);
 
         List<ManifestCandidate> candidates = [];
-        var result = new CityGenProjectSiteReconciliationResult();
+        var result = new CityGenProjectSiteReconciliationResult { Changed = rebound, Imported = rebound };
 
         // Whether any source is still registered that could supply a manifest,
         // separately from whether one actually did.
