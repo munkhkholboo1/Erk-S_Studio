@@ -1,4 +1,4 @@
-namespace ErkS.Platform.Core;
+﻿namespace ErkS.Platform.Core;
 
 /// <summary>
 /// How many rows of the drawing list fit on one page, and therefore how many
@@ -46,6 +46,11 @@ public static class DrawingListPagination
     /// </remarks>
     public static bool UsesWorkingDrawingFormat(AlbumDefinition? album) =>
         album is not null &&
+        // a concept (загвар зураг) album never takes the working drawing's sheet: its own pages (cover, organisation,
+        // ATD, site, views) keep the concept frame and corner table whatever common format is chosen -- the etalon grid
+        // and the working table are a working album's (owner 2026-12-18: «Студиогийн эхний хуудаснууд ажлын зургийн
+        // эталон тортой хуудас байгаад байнаа»)
+        !AlbumCoverStyle.IsBuildingArchitectureConcept(album.TemplateId) &&
         ((PageFormatCatalog.IsUsable(album.GeneratedPageFormat) &&
           album.GeneratedPageFormat!.Kind == PageFormatKind.WorkingDrawing) ||
          (PageFormatCatalog.IsUsable(album.InferredPageFormat) &&

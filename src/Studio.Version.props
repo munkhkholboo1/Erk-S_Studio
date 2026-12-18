@@ -4,9 +4,9 @@
       Update these four values together when a Demo release is published.
       DevelopmentVersion is always the next Studio version after PublishedVersion.
     -->
-    <StudioPublishedVersion>0.001.209</StudioPublishedVersion>
-    <StudioPublishedAssemblyVersion>0.0.1.106</StudioPublishedAssemblyVersion>
-    <StudioDevelopmentVersion>0.001.107-dev</StudioDevelopmentVersion>
-    <StudioDevelopmentAssemblyVersion>0.0.1.107</StudioDevelopmentAssemblyVersion>
+    <StudioPublishedVersion>0.001.210</StudioPublishedVersion>
+    <StudioPublishedAssemblyVersion>0.0.1.107</StudioPublishedAssemblyVersion>
+    <StudioDevelopmentVersion>0.001.108-dev</StudioDevelopmentVersion>
+    <StudioDevelopmentAssemblyVersion>0.0.1.108</StudioDevelopmentAssemblyVersion>
   </PropertyGroup>
 </Project>

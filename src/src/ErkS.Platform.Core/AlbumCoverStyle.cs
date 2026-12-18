@@ -1,4 +1,4 @@
-namespace ErkS.Platform.Core;
+﻿namespace ErkS.Platform.Core;
 
 using ErkS.Platform.Core.ProjectTypes.UrbanPlanning;
 
@@ -52,6 +52,10 @@ public static class AlbumCoverStyle
     /// question rather than quietly inherit the answer for a page that was
     /// never meant to be anyone's cover.
     /// </summary>
+    /// <summary>The building architecture concept album (загвар зураг) — its pages are concept sheets, never working ones.</summary>
+    public static bool IsBuildingArchitectureConcept(string? albumTemplateId) =>
+        (albumTemplateId ?? "").Trim().Equals(BuildingArchitectureConceptTemplateId, StringComparison.OrdinalIgnoreCase);
+
     public static bool UsesApprovalCover(string? albumTemplateId) =>
         (albumTemplateId ?? "").Trim().Equals(
             BuildingArchitectureConceptTemplateId,
