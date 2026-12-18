@@ -30,6 +30,10 @@ internal sealed partial class ShellView
         if (missing is not null)
             return StudioBridgeProtocol.Refuse(request.Id, "file_missing", "Файл олдсонгүй: " + missing);
 
+        // the company page as a person opens it: the catalogue loaded from Cloud first, the project's company selected
+        string orgId = state.Project.Foundation.DesignCompany.OrganizationId;
+        if (!companyEntries.Any(item => item.Profile.OrganizationId.Equals(orgId, StringComparison.OrdinalIgnoreCase)))
+            await RefreshCompaniesAsync(forceCloud: true);
         OpenCompanyLibraryForProject();
         if (selectedCompanyEntry is null)
             return StudioBridgeProtocol.Refuse(request.Id, "no_company", "Төслийн зураг төсөл боловсруулагч байгууллага сонгогдоогүй байна.");

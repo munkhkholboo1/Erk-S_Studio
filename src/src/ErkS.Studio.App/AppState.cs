@@ -1700,6 +1700,14 @@ public sealed class AppState : IDisposable
     private bool ApplyCityGenProjectSiteReconciliation(
         CityGenProjectSiteReconciliationResult result)
     {
+        // the maps the boundary's source drew itself (EC) follow it -- after the boundary is settled
+        bool sourceMaps = HasOpenProject && ProjectSiteSourceSnapshots.Apply(Project, ProjectPath, RuntimeSources());
+        if (!result.Changed && sourceMaps)
+        {
+            ProjectCloudSyncMetadata.MarkAlbumComponentsPending(Project, [ProjectCloudSyncMetadata.SiteContextComponentCode]);
+            InvalidateBuiltAlbum();
+            return true;
+        }
         if (!result.Changed)
             return false;
         // Only on the path that cleared the site context, which is the only one
