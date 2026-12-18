@@ -186,14 +186,39 @@ internal static class StudioWidgets
             Height = 34,
             Padding = new Thickness(0),
             Margin = new Thickness(0, 0, StudioTheme.SpaceSm, StudioTheme.SpaceSm),
-            Content = new TextBlock
+            Content = CreateGlyphContent(glyph, 18, 15, new Thickness(0)),
+        };
+    }
+
+    /// <summary>
+    /// The Erk-S icon a glyph maps to (StudioIconMap), or the font glyph itself
+    /// when there is none or its file cannot be read, so a command is never blank.
+    /// </summary>
+    private static FrameworkElement CreateGlyphContent(string glyph, double iconSize, double fontSize, Thickness margin)
+    {
+        var asset = StudioIconMap.AssetForGlyph(glyph);
+        var image = asset is null ? null : SvgIconLoader.TryLoad(GetAssetPath(asset));
+        if (image is not null)
+        {
+            return new Image
             {
-                Text = glyph,
-                FontFamily = GlyphFont,
-                FontSize = 15,
+                Source = image,
+                Width = iconSize,
+                Height = iconSize,
+                Margin = margin,
                 HorizontalAlignment = HorizontalAlignment.Center,
                 VerticalAlignment = VerticalAlignment.Center,
-            },
+            };
+        }
+
+        return new TextBlock
+        {
+            Text = glyph,
+            FontFamily = GlyphFont,
+            FontSize = fontSize,
+            Margin = margin,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center,
         };
     }
 
@@ -206,14 +231,7 @@ internal static class StudioWidgets
             Margin = new Thickness(0, 0, StudioTheme.SpaceSm, StudioTheme.SpaceSm),
         };
         var stack = new StackPanel { Orientation = Orientation.Horizontal };
-        stack.Children.Add(new TextBlock
-        {
-            Text = glyph,
-            FontFamily = GlyphFont,
-            FontSize = 14,
-            Margin = new Thickness(0, 0, 8, 0),
-            VerticalAlignment = VerticalAlignment.Center,
-        });
+        stack.Children.Add(CreateGlyphContent(glyph, 16, 14, new Thickness(0, 0, 8, 0)));
         stack.Children.Add(new TextBlock
         {
             Text = text,

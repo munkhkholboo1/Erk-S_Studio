@@ -58,11 +58,11 @@ internal sealed partial class ShellView
     private readonly TextBlock sourceDetailsText = new() { TextWrapping = TextWrapping.Wrap };
     private readonly TextBlock sourceWorkflowText = new() { TextWrapping = TextWrapping.Wrap };
     private readonly Button openNativeSourceButton = StudioWidgets.CreateIconTextButton(
-        "icon-sources.svg",
+        "icon-open-native.svg",
         "Эх файл нээх",
         "RVT/DWG эх файлыг өөрийн мэргэжлийн программ дээр нээнэ.");
     private readonly Button openSourceFolderButton = StudioWidgets.CreateIconTextButton(
-        "icon-sources.svg",
+        "icon-open-folder.svg",
         "Хавтас нээх");
     private readonly Button relinkNativeSourceButton = StudioWidgets.CreateButton("Эх файлыг солих");
     private readonly Button bindCloudSourceButton = StudioWidgets.CreateButton("Cloud source холбох");
@@ -2609,7 +2609,7 @@ internal sealed partial class ShellView
             }
         };
         documentGroup.Children.Add(albumTitleBox);
-        var save = StudioWidgets.CreateIconTextButton("icon-project.svg", "Хадгалах");
+        var save = StudioWidgets.CreateIconTextButton("icon-save.svg", "Хадгалах");
         save.Click += (_, _) => SaveProject();
 
         // 🔴 THREE COMMANDS LEFT THIS ROW, and none of them became a smaller
@@ -2626,33 +2626,33 @@ internal sealed partial class ShellView
         // action, not to bring a button back.
 
         var editVisualizations = StudioWidgets.CreateIconTextButton(
-            "icon-sources.svg",
+            "icon-visualization.svg",
             "Харагдах байдал",
             "Альбумын хуудсан дээрх зургуудыг сонгож идэвхгүй болгох эсвэл буцаан оруулах");
         editVisualizations.Click += (_, _) => EditVisualizationAlbumPages();
         var editSiteContext = StudioWidgets.CreateIconTextButton(
-            "icon-project.svg",
+            "icon-site-context.svg",
             "Байршлын зураг",
             "Байршлын схем болон орчны тоймын хамрах хүрээг тохируулна");
         editSiteContextButton = editSiteContext;
         RefreshSiteContextEditUi();
         editSiteContext.Click += (_, _) => EditSiteContextMaps();
         var elevationInformation = StudioWidgets.CreateIconTextButton(
-            "icon-project.svg",
+            "icon-elevation-info.svg",
             "Дээд мэдээлэл");
         elevationInformation.ToolTip =
             "Сонгосон Нүүр тал эсвэл Ерөнхий төлөвлөгөөний 55 мм дээд бүсийн тайлбарыг засна. " +
             "БАТЛАВ болон ХЯНАВ нь баталгаажуулалтын мэдээллээс уншигдана.";
         elevationInformation.Click += (_, _) => EditSelectedElevationSheetInformation();
         var frontMatter = StudioWidgets.CreateIconTextButton(
-            "icon-project.svg",
+            "icon-front-matter.svg",
             "ЕХ мэдээлэл");
         frontMatter.ToolTip =
             "Ажлын зургийн 01 «ЕРӨНХИЙ ХЭСЭГ» хуудсанд хэвлэгдэх тайлбар бичиг, " +
             "иж бүрдлийн жагсаалт, техник эдийн засгийн үзүүлэлтийг засна.";
         frontMatter.Click += (_, _) => EditWorkingDrawingFrontMatter();
         var frontMatterLayout = StudioWidgets.CreateIconTextButton(
-            "icon-project.svg",
+            "icon-front-matter-layout.svg",
             "ЕХ байрлал");
         frontMatterLayout.ToolTip =
             "01 «ЕРӨНХИЙ ХЭСЭГ» хуудсан дээр зургийн жагсаалт, тайлбар бичиг, иж бүрдэл, ТЭЗҮ-г " +
