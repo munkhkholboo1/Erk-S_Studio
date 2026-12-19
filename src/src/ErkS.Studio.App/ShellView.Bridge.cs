@@ -146,6 +146,8 @@ internal sealed partial class ShellView
                 return await BridgeTeamInvitationsAsync(request);
             case "team-accept":
                 return await BridgeTeamAcceptAsync(request);
+            case "show-page":
+                return BridgeShowPage(request);
             case "close":
                 AppDomain.CurrentDomain.SetData("ErkS.Studio.ExitReason", "bridge: close");
                 _ = Root.Dispatcher.BeginInvoke(new Action(() => Window.GetWindow(Root)?.Close()));
@@ -428,6 +430,38 @@ internal sealed partial class ShellView
         await OpenCloudProjectAsync(cloud);
         // Its folder may carry another code when one of that name was already here (a fork) - found by id.
         return Local(item => item.ProjectId.Equals(cloud.ServerProjectId, StringComparison.OrdinalIgnoreCase));
+    }
+
+    /// <summary>What a click in the left menu, on the chat launcher or on «тухай» shows - looking, never a change.</summary>
+    private StudioBridgeResponse BridgeShowPage(StudioBridgeRequest request)
+    {
+        string name = request.Arg("page") ?? "";
+        if (name.Equals("about", StringComparison.OrdinalIgnoreCase))
+        {
+            // Modal, so it opens after this answer has gone out.
+            _ = Root.Dispatcher.BeginInvoke(new Action(() => StudioAboutDialog.Show(Window.GetWindow(Root))));
+            return StudioBridgeProtocol.Accept(request.Id, new { page = "about" });
+        }
+        bool chat = name.Equals("chat", StringComparison.OrdinalIgnoreCase);
+        if (!chat && (!Enum.TryParse(name, ignoreCase: true, out StudioPage page) || !Enum.IsDefined(page)))
+        {
+            return StudioBridgeProtocol.Refuse(
+                request.Id,
+                "unknown_page",
+                "Хуудас: " + string.Join(" | ", Enum.GetNames<StudioPage>()) + " | chat | about.");
+        }
+        if (chat)
+        {
+            if (!state.HasOpenProject || !account.IsSignedIn)
+                return StudioBridgeProtocol.Refuse(request.Id, "chat_unavailable", "Чат нээлттэй төсөл, нэвтэрсэн хэрэглэгч шаардана.");
+            _ = OpenProjectChatWidgetAsync();
+            return StudioBridgeProtocol.Accept(request.Id, new { page = "chat" });
+        }
+        // Leaving for the project list closes the project, as the menu does; the rest only looks.
+        SelectPage(Enum.Parse<StudioPage>(name, ignoreCase: true));
+        return activePage.ToString().Equals(name, StringComparison.OrdinalIgnoreCase)
+            ? StudioBridgeProtocol.Accept(request.Id, new { page = activePage.ToString() })
+            : StudioBridgeProtocol.Refuse(request.Id, "page_unavailable", statusText.Text);
     }
 
     private async Task<StudioBridgeResponse> BridgeOpenProjectAsync(StudioBridgeRequest request)

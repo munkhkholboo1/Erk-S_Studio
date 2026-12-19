@@ -56,4 +56,22 @@ public sealed class StudioBrandAssetTests
     {
         Assert.Equal(Color.FromRgb(0x0B, 0x12, 0x20), StudioTheme.BrandColor);
     }
+
+    /// <summary>An icon name left empty draws a blank gap before the words, and nothing else says so.</summary>
+    [Fact]
+    public void NOButtonIsLeftWithoutItsIconAndEveryNamedSvgIsShipped()
+    {
+        string root = AppContext.BaseDirectory;
+        while (!Directory.Exists(Path.Combine(root, "src", "ErkS.Studio.App")))
+            root = Path.GetDirectoryName(root)!;
+        string app = Path.Combine(root, "src", "ErkS.Studio.App");
+        foreach (string file in Directory.EnumerateFiles(app, "*.cs", SearchOption.AllDirectories)
+                     .Where(file => !file.Contains(Path.DirectorySeparatorChar + "obj" + Path.DirectorySeparatorChar)))
+        {
+            string source = File.ReadAllText(file);
+            Assert.DoesNotMatch(@"CreateAction(Icon)?Button\(\s*""""\s*,", source);
+            foreach (System.Text.RegularExpressions.Match named in System.Text.RegularExpressions.Regex.Matches(source, @"GetAssetPath\(""([\w-]+\.svg)""\)"))
+                Assert.True(File.Exists(Path.Combine(app, "Assets", named.Groups[1].Value)), named.Value + " in " + file);
+        }
+    }
 }

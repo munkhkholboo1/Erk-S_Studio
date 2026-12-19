@@ -130,7 +130,7 @@ internal static class StudioEmojiPresenter
         {
             return new Image
             {
-                Source = SvgIconLoader.TryLoad(StudioWidgets.GetAssetPath("logo-erks.svg")),
+                Source = SvgIconLoader.TryLoad(StudioWidgets.GetAssetPath("st-mark-dark.svg")),
                 Width = size,
                 Height = size,
                 Stretch = Stretch.Uniform,

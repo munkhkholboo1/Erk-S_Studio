@@ -226,7 +226,7 @@ internal sealed partial class ShellView
         var section = new StackPanel { Margin = new Thickness(0, 4, 0, 16) };
 
         var heading = new DockPanel { Margin = new Thickness(0, 0, 0, 10) };
-        Button all = StudioWidgets.CreateActionButton("", "Оролцогчид");
+        Button all = StudioWidgets.CreateActionButton(StudioIcons.Participants, "Оролцогчид");
         all.VerticalAlignment = VerticalAlignment.Center;
         all.Click += (_, _) => SelectPage(StudioPage.Participants);
         DockPanel.SetDock(all, Dock.Right);

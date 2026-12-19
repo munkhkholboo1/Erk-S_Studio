@@ -163,20 +163,9 @@ internal static class StudioTheme
         ref int attributeValue,
         int attributeSize);
 
-    private static ImageSource? TryLoadWindowIcon()
-    {
-        try
-        {
-            var iconPath = StudioWidgets.GetAssetPath("st.ico");
-            return File.Exists(iconPath)
-                ? BitmapFrame.Create(new Uri(iconPath, UriKind.Absolute))
-                : null;
-        }
-        catch
-        {
-            return null;
-        }
-    }
+    /// <summary>Every Studio dialog has the dark caption, where the dark ink of st.ico cannot be seen.</summary>
+    private static ImageSource? TryLoadWindowIcon() =>
+        SvgIconLoader.TryLoad(StudioWidgets.GetAssetPath("st-mark-dark.svg"));
 
     /// <summary>The panel colour at an opacity, for scrims and badges over pictures.</summary>
     public static Color PanelWithAlpha(byte alpha) => Color.FromArgb(alpha, PanelColor.R, PanelColor.G, PanelColor.B);
