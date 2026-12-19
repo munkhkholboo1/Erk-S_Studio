@@ -442,13 +442,24 @@ internal sealed partial class ShellView
             _ = Root.Dispatcher.BeginInvoke(new Action(() => StudioAboutDialog.Show(Window.GetWindow(Root))));
             return StudioBridgeProtocol.Accept(request.Id, new { page = "about" });
         }
+        // The two windows a person opens from the home page. Opening them decides nothing: no project, no update.
+        if (name.Equals("new-project", StringComparison.OrdinalIgnoreCase))
+        {
+            _ = Root.Dispatcher.BeginInvoke(new Action(() => _ = CreateProjectAsync()));
+            return StudioBridgeProtocol.Accept(request.Id, new { page = "new-project" });
+        }
+        if (name.Equals("update", StringComparison.OrdinalIgnoreCase))
+        {
+            _ = Root.Dispatcher.BeginInvoke(new Action(() => _ = CheckForProductUpdateAsync(interactive: true)));
+            return StudioBridgeProtocol.Accept(request.Id, new { page = "update" });
+        }
         bool chat = name.Equals("chat", StringComparison.OrdinalIgnoreCase);
         if (!chat && (!Enum.TryParse(name, ignoreCase: true, out StudioPage page) || !Enum.IsDefined(page)))
         {
             return StudioBridgeProtocol.Refuse(
                 request.Id,
                 "unknown_page",
-                "Хуудас: " + string.Join(" | ", Enum.GetNames<StudioPage>()) + " | chat | about.");
+                "Хуудас: " + string.Join(" | ", Enum.GetNames<StudioPage>()) + " | chat | about | new-project | update.");
         }
         if (chat)
         {

@@ -53,7 +53,7 @@ internal static class StudioBotSurfaceVisibility
     /// </summary>
     public static readonly IReadOnlyList<string> AllPages =
     [
-        "Home", "Projects", "Companies", "Foundation", "Participants", "Sources",
+        "Home", "Projects", "SharedWork", "Companies", "Foundation", "Participants", "Sources",
         "Albums", "Portfolio", "Boards", "Surveys", "Research", "Records", "Reports", "Archive",
     ];
 

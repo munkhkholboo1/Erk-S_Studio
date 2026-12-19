@@ -30,7 +30,7 @@ Studio суусан бүх машин дээр (репогүй ч) ижил за
 | `projects` | Төслийн жагсаалт. Серверт л байгаа (энд хараахан татаагүй) төслүүд `cloudOnly: true`-тэй хамт. | — |
 | `create-project` | «Шинэ төсөл»: сонгосон байгууллагад (админ эрхтэй зураг төслийн) Cloud ERA төсөл ба локал mirror үүсгэж нээнэ — товчтой ижил функц, сонгосон төрөл/үе шат/захиалагчийн төрөл хадгалагдана. `confirm=true` нь «Харилцааны нөхцөл»-ийг орлоно. | `org=<нэр/id> code= name= [type=urban-planning] [stage=partial-plan] client-type=citizen\|organization\|government client= [client-email=] [address=] [description=] confirm=true` |
 | `open-project` | Төслийн карт дарах. Серверт л байгаа төслийг (`code=`) эхлээд энэ төхөөрөмжид татаж (локал mirror) нээнэ. | `path=<хавтас/.erksproject>` эсвэл `code=<код>` |
-| `show-page` | (харуулах) Зүүн цэсний хуудас, чатын гишүүдийн жагсаалт, «Erk-S Studio-гийн тухай» | `page=Home\|Sources\|Albums\|Boards\|…\|chat\|about` |
+| `show-page` | (харуулах) Зүүн цэсний хуудас, чатын гишүүдийн жагсаалт, «Erk-S Studio-гийн тухай» | `page=Home\|SharedWork\|Sources\|Albums\|Boards\|…\|chat\|about\|new-project\|update` |
 | `check-sources` | «Эх үүсвэр шалгах» | — |
 | `rebuild-album` | Альбум шинэчлэх | — |
 | `collab-status` | (унших) CGA хамтын файл: бичигч бүрийн лог, хүлээгдэж буй, дутуу дугаар | — |

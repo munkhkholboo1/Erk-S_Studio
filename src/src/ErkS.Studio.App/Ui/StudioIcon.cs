@@ -7,6 +7,9 @@ namespace ErkS.Studio;
 /// <summary>The icon pack's names - Assets/icon-&lt;name&gt;.svg («Erk-S иконы багц», Studio).</summary>
 internal static class StudioIcons
 {
+    public const string Home = "home";
+    public const string Computer = "computer";
+    public const string Cloud = "cloud";
     public const string Project = "project";
     public const string Company = "company";
     public const string Info = "info";

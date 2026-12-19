@@ -41,13 +41,16 @@ public partial class App : Application
             return;
         }
 
-        if (!StudioSingleInstance.TryClaim())
+        string? file = StudioFileTypes.FileToOpen(args.Args);
+        if (!StudioSingleInstance.TryClaim(file))
         {
             Shutdown(0);
             return;
         }
 
         StudioExitLog.Watch(this);
+        if (file is not null)
+            AppDomain.CurrentDomain.SetData(StudioFileTypes.OpenPathKey, file);
         StudioSplash.Show();
 
         var window = new StudioHostWindow();
@@ -57,6 +60,7 @@ public partial class App : Application
         {
             StudioSplash.Close();
             StudioShortcutIcons.RefreshInBackground();
+            StudioFileTypes.RegisterInBackground();
         };
         window.Show();
     }

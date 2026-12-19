@@ -37,6 +37,9 @@ internal static class StudioDeltaUpdate
     /// <summary>The applier ships inside the install, in its own folder, and runs from a temporary copy.</summary>
     public const string UpdaterFolder = ProductUpdate.UpdaterFolder;
 
+    /// <summary>The update window for the time Studio is closed (ErkS.Studio.UpdateWindow).</summary>
+    public const string WindowFolder = "update-window";
+
     public static string InstallRoot => AppContext.BaseDirectory;
 
     private static string UpdatesRoot => Path.Combine(
@@ -94,6 +97,21 @@ internal static class StudioDeltaUpdate
     /// <summary>Raised with the install-relative paths of «live» files just replaced (contract 5a).</summary>
     public static event Action<IReadOnlyList<string>>? ReloadRequested;
 
+    /// <summary>The changed files' size, from the same signed manifest and plan the download uses; 0 when the full installer is needed.</summary>
+    public static async Task<long> MeasureAsync(HttpClient http, Uri server, StudioUpdateLatestResponse update, CancellationToken cancellationToken)
+    {
+        if (InstalledVersion is not { } installed)
+            return 0;
+        UpdateManifest? target = await new DeltaDownloader(http, server, StudioReleaseInfo.ProductCode)
+            .GetManifestAsync(update.Version, null, cancellationToken).ConfigureAwait(true);
+        if (target is null)
+            return 0;
+        UpdatePlan plan = await Task.Run(
+            () => UpdatePlanner.Plan(InstallManifest.LoadOrScan(InstallRoot, StudioReleaseInfo.ProductCode, installed), target, target.TotalBytes),
+            cancellationToken).ConfigureAwait(true);
+        return plan.UseFullInstaller ? 0 : plan.DownloadBytes;
+    }
+
     public static async Task<StudioDeltaResult> TryAsync(
         HttpClient http,
         Uri server,
@@ -102,7 +120,7 @@ internal static class StudioDeltaUpdate
         CancellationToken cancellationToken)
     {
         // The one product update (ErkS.Updates.ProductUpdate) - Erk-S Sync runs the same while Studio is closed.
-        var bytes = new Progress<UpdateProgress>(value => progress?.Report(new StudioUpdateProgress(value.Percent, "Өөрчлөгдсөн хэсгийг татаж байна: " + value.Text)));
+        var bytes = new Progress<UpdateProgress>(value => progress?.Report(new StudioUpdateProgress(value.Percent, "Өөрчлөгдсөн хэсгийг татаж байна: " + value.Text, value.DoneBytes, value.TotalBytes, value.BytesPerSecond)));
         ProductUpdateStage stage = await ProductUpdate.StageAsync(
             http, server, StudioReleaseInfo.ProductCode, InstallRoot, update.Version, UpdatesRoot, bytes, cancellationToken).ConfigureAwait(true);
         if (stage.Live.Count > 0)
@@ -124,7 +142,8 @@ internal static class StudioDeltaUpdate
     public static bool ApplierLaunched { get; private set; }
 
     /// <param name="relaunchStudio">False when the person closed Studio themselves: the update goes in, Studio stays closed.</param>
-    public static void LaunchApplier(string staging, bool relaunchStudio = true)
+    /// <param name="shown">The release the update window goes on showing while Studio is closed; null: in silence.</param>
+    public static void LaunchApplier(string staging, bool relaunchStudio = true, StudioUpdateLatestResponse? shown = null)
     {
         if (ApplierLaunched)
             return;
@@ -133,9 +152,67 @@ internal static class StudioDeltaUpdate
         var launch = new List<string>();
         if (syncWasRunning && File.Exists(syncExe))
             launch.Add("ErkS.Sync.exe");
-        if (relaunchStudio)
+        // The window offers «Одоо нээх» when the files are in. Without it the applier opens Studio itself.
+        Process? window = shown is null ? null : StartWindow(staging, shown.Version);
+        if (relaunchStudio && window is null)
             launch.Add("ErkS.Studio.exe");
-        _ = ProductUpdate.LaunchApplier(InstallRoot, staging, [Environment.ProcessId], ["ErkS.Sync"], launch);
-        ApplierLaunched = true;
+        try
+        {
+            Process applier = ProductUpdate.LaunchApplier(InstallRoot, staging, [Environment.ProcessId], ["ErkS.Sync"], launch);
+            ApplierLaunched = true;
+            Tell(window, applier, shown?.DisplayNotes ?? "");
+        }
+        finally
+        {
+            window?.StandardInput.Dispose(); // told nothing, the window closes by itself
+        }
+    }
+
+    /// <summary>The window program, from a temporary copy so the folder being updated is not held open; null when it cannot start.</summary>
+    private static Process? StartWindow(string staging, string version)
+    {
+        try
+        {
+            const string name = "ErkS.Studio.UpdateWindow.exe";
+            string source = Path.Combine(InstallRoot, WindowFolder);
+            if (!File.Exists(Path.Combine(source, name)))
+                return null;
+            string copy = Path.Combine(Path.GetTempPath(), "ErkS-Studio-UpdateWindow-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(copy);
+            foreach (string file in Directory.EnumerateFiles(source))
+                File.Copy(file, Path.Combine(copy, Path.GetFileName(file)));
+            var start = new ProcessStartInfo(Path.Combine(copy, name))
+            {
+                WorkingDirectory = copy,
+                UseShellExecute = false,
+                RedirectStandardInput = true,
+                StandardInputEncoding = new System.Text.UTF8Encoding(false),
+            };
+            foreach (string argument in new[]
+                     {
+                         "--install", InstallRoot.TrimEnd(Path.DirectorySeparatorChar), "--staging", staging, "--version", version,
+                         "--studio", Environment.ProcessId.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                     })
+            {
+                start.ArgumentList.Add(argument);
+            }
+            return Process.Start(start);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidOperationException or System.ComponentModel.Win32Exception)
+        {
+            return null;
+        }
+    }
+
+    private static void Tell(Process? window, Process applier, string notes)
+    {
+        try
+        {
+            window?.StandardInput.Write($"{applier.Id}\n{applier.StartInfo.FileName}\n{applier.StartInfo.Arguments}\n{notes}");
+        }
+        catch (IOException)
+        {
+            // The person closed it already; the update goes on without it.
+        }
     }
 }

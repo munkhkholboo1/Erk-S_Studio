@@ -50,6 +50,16 @@ if (Test-Path -LiteralPath $DesktopShortcut) {
 }
 Remove-Item -LiteralPath "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Erk-S Studio" -Recurse -Force -ErrorAction SilentlyContinue
 
+# Studio's file types (StudioFileTypes.cs): only what names Studio itself; the person's files are not touched.
+foreach ($Type in @(@(".erksproject", "ErkS.Studio.Project"), @(".erksalbum", "ErkS.Studio.Album"))) {
+    $Extension = "HKCU:\Software\Classes\" + $Type[0]
+    Remove-Item -LiteralPath ("HKCU:\Software\Classes\" + $Type[1]) -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-ItemProperty -LiteralPath ($Extension + "\OpenWithProgids") -Name $Type[1] -Force -ErrorAction SilentlyContinue
+    if ((Test-Path -LiteralPath $Extension) -and (Get-Item -LiteralPath $Extension).GetValue("") -eq $Type[1]) {
+        Remove-ItemProperty -LiteralPath $Extension -Name "(default)" -Force -ErrorAction SilentlyContinue
+    }
+}
+
 $CleanupScript = Join-Path ([IO.Path]::GetTempPath()) ("ErkS-Studio-Uninstall-" + [Guid]::NewGuid().ToString("N") + ".ps1")
 $QuotedRoot = $InstallRoot.Replace("'", "''")
 Set-Content -LiteralPath $CleanupScript -Encoding UTF8 -Value @"

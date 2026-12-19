@@ -38,6 +38,9 @@ internal sealed class SyncSelfUpdate(Func<SyncState?> state, Action stepAside)
     /// <summary>After every state: a waiting update goes once nothing is left to send.</summary>
     public void Try()
     {
+        // «Алгасах» and «маргааш» are said once, in Studio, and hold here as well.
+        if (_pending is { } asked && UpdateChoice.Read().Holds(asked.Version, DateTimeOffset.UtcNow))
+            return;
         if (_pending is not { } release || SyncShutdownGuard.Unsent(state()) is not null || StudioRunning())
             return;
         if (Interlocked.Exchange(ref _busy, 1) == 1)

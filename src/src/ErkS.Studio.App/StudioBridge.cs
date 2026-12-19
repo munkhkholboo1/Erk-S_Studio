@@ -124,7 +124,7 @@ internal static class StudioBridgeActionCatalog
         new("projects", "Энэ төхөөрөмж дээрх төслүүдийн жагсаалт (код, нэр, зам).", "", false),
         new("create-project", "«Шинэ төсөл»: сонгосон байгууллагад Cloud ERA төсөл ба локал mirror үүсгэж нээнэ — диалогийн талбарууд аргумент; confirm=true нь «Харилцааны нөхцөл»-ийг орлоно.", "org=<байгууллага> code=<код> name=<нэр> [type=<төрөл>] [stage=<үе шат>] client-type=citizen|organization|government client=<захиалагч> [client-email=] [address=] [description=] confirm=true", true),
         new("open-project", "Төсөл нээнэ — төслийн картыг дарахтай адил.", "path=<хавтас эсвэл .erksproject> | code=<төслийн код>", true),
-        new("show-page", "Зүүн цэсний хуудас, чат эсвэл «тухай» цонхыг дэлгэцэнд гаргана — зөвхөн харуулна.", "page=<Home|Sources|Albums|Boards|…|chat|about>", false),
+        new("show-page", "Зүүн цэсний хуудас, чат эсвэл «тухай» цонхыг дэлгэцэнд гаргана — зөвхөн харуулна.", "page=<Home|SharedWork|Sources|Albums|Boards|…|chat|about|new-project|update>", false),
         new("check-sources", "«Эх үүсвэр шалгах»: энэ төхөөрөмжийн эх үүсвэрийн шинэ багцыг уншиж альбумыг шинэчилнэ.", "", true),
         new("rebuild-album", "Альбумын PDF-ийг дахин угсарна.", "", true),
         new("album-format", "«Нийтлэг хуудасны формат»: Studio-гийн үүсгэх хуудсуудын (нүүр, жагсаалт, тайлбар бичиг) A3 модулийн формат — сонгогчтой ижил; аргументгүй бол одоогийнхыг (сонгосон / альбумын хуудаснаас) хэлнэ.", "[columns=1-4 rows=1-4]", true),

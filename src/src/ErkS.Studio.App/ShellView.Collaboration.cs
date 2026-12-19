@@ -481,6 +481,7 @@ internal sealed partial class ShellView
                 item.State.Equals("Sent", StringComparison.OrdinalIgnoreCase) &&
                 item.ExpiresAtUtc > DateTimeOffset.UtcNow) +
             notificationFriends.Incoming.Count;
+        RefreshHomeInvitation();
         notificationsButton.IsEnabled = account.IsSignedIn;
         notificationsRailButton.IsEnabled = account.IsSignedIn;
         notificationsRailBadgeText.Text = count > 99

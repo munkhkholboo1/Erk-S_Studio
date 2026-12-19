@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The update window while Studio is closed: installing, done, failed. net48 like the applier - every
+    Windows has it - and one file, because Studio runs it from a temporary copy so the install it shows
+    being replaced is not held open. Its own version, not Studio's: the same code gives the same bytes.
+  -->
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <UseWPF>true</UseWPF>
+    <AssemblyName>ErkS.Studio.UpdateWindow</AssemblyName>
+    <RootNamespace>ErkS.Studio.UpdateUi</RootNamespace>
+    <AssemblyTitle>Erk-S Studio шинэчлэлт</AssemblyTitle>
+    <Version>1.0.0</Version>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <Deterministic>true</Deterministic>
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <Prefer32Bit>false</Prefer32Bit>
+    <DebugType>none</DebugType>
+    <ApplicationIcon>..\ErkS.Studio\Assets\st.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Resource Include="..\ErkS.Studio.App\Assets\Fonts\Inter-SemiBold.ttf;..\ErkS.Studio.App\Assets\Fonts\Inter-ExtraBold.ttf" Link="Fonts\%(Filename)%(Extension)" />
+  </ItemGroup>
+
+</Project>

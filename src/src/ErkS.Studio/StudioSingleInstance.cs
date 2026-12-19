@@ -20,7 +20,8 @@ internal static class StudioSingleInstance
     /// Takes the folder's place. When another Studio holds it: its window comes to the front and false
     /// is returned. A Studio still closing (a restart) is waited for, at most 10 seconds.
     /// </summary>
-    public static bool TryClaim()
+    /// <param name="file">What the person double-clicked: the Studio already open is given it.</param>
+    public static bool TryClaim(string? file = null)
     {
         var mutex = new Mutex(false, Name(AppContext.BaseDirectory));
         if (Take(mutex, TimeSpan.Zero))
@@ -28,7 +29,7 @@ internal static class StudioSingleInstance
             _held = mutex;
             return true;
         }
-        if (BringOtherToFront())
+        if (BringOtherToFront(file))
         {
             mutex.Dispose();
             return false;
@@ -61,7 +62,7 @@ internal static class StudioSingleInstance
         }
     }
 
-    private static bool BringOtherToFront()
+    private static bool BringOtherToFront(string? file)
     {
         string? self = Environment.ProcessPath;
         int selfId = Environment.ProcessId;
@@ -79,6 +80,8 @@ internal static class StudioSingleInstance
                     if (IsIconic(window))
                         ShowWindow(window, 9); // SW_RESTORE
                     SetForegroundWindow(window);
+                    if (file is not null)
+                        StudioFileTypes.OpenIn(process.Id, file);
                     return true;
                 }
                 catch (Exception exception) when (exception is InvalidOperationException or System.ComponentModel.Win32Exception)

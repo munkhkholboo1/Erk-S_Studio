@@ -22,7 +22,23 @@ public sealed class ProjectCatalogItem
     /// ProjectFolderPlanner.Rank.
     /// </summary>
     public int LocalSourceCount { get; init; }
+
+    /// <summary>Changes made here that this account can send and the cloud has not accepted yet.</summary>
+    public int PendingChangeCount { get; init; }
+
+    /// <summary>Waiting changes only another member may send; never this computer's debt.</summary>
+    public int PendingElsewhereCount { get; init; }
+
+    /// <summary>The cloud's token when this copy was last level with it (ProjectCloudLink.LastLevelCloudToken).</summary>
+    public string LevelCloudToken { get; init; } = "";
+
+    /// <summary>The accounts whose sources the cloud project holds, as this copy last saw them.</summary>
+    public IReadOnlyList<string> SharedSourceOwners { get; init; } = [];
 }
+
+/// <param name="Mine">Waiting work the asking account can send.</param>
+/// <param name="Others">Waiting work it may not.</param>
+public readonly record struct ProjectPendingChanges(int Mine, int Others);
 
 public interface IProjectCatalog
 {
@@ -89,7 +105,10 @@ public sealed class LocalProjectCatalog : IProjectCatalog
         return folders;
     }
 
-    public IReadOnlyList<ProjectCatalogItem> ListProjects()
+    public IReadOnlyList<ProjectCatalogItem> ListProjects() => ListProjects(null);
+
+    /// <param name="pendingChanges">Who can send what is waiting; null counts all of it as this account's.</param>
+    public IReadOnlyList<ProjectCatalogItem> ListProjects(Func<ProjectWorkspace, ProjectPendingChanges>? pendingChanges)
     {
         if (!Directory.Exists(rootDirectory))
         {
@@ -108,7 +127,11 @@ public sealed class LocalProjectCatalog : IProjectCatalog
             {
                 var project = ProjectWorkspaceStore.Load(path);
                 workspaceFolders.Add(ProjectWorkspacePaths.GetProjectFolder(path));
-                projects.Add(FromWorkspace(path, project));
+                bool cloud = project.Cloud.Origin.Equals(ProjectOrigins.Cloud, StringComparison.OrdinalIgnoreCase);
+                projects.Add(FromWorkspace(
+                    path,
+                    project,
+                    !cloud ? default : pendingChanges?.Invoke(project) ?? new ProjectPendingChanges(StudioPendingWork.Of(project).Total, 0)));
             }
             catch
             {
@@ -181,7 +204,7 @@ public sealed class LocalProjectCatalog : IProjectCatalog
             StringComparison.OrdinalIgnoreCase));
     }
 
-    private static ProjectCatalogItem FromWorkspace(string path, ProjectWorkspace project) => new()
+    private static ProjectCatalogItem FromWorkspace(string path, ProjectWorkspace project, ProjectPendingChanges pending) => new()
     {
         ProjectPath = path,
         ProjectId = string.IsNullOrWhiteSpace(project.Cloud.ServerProjectId)
@@ -201,6 +224,14 @@ public sealed class LocalProjectCatalog : IProjectCatalog
         LastWriteTimeUtc = File.GetLastWriteTimeUtc(path),
         IsLegacyProject = false,
         LocalSourceCount = project.Sources.Count,
+        PendingChangeCount = pending.Mine,
+        PendingElsewhereCount = pending.Others,
+        LevelCloudToken = project.Cloud.LastLevelCloudToken ?? "",
+        SharedSourceOwners = project.Cloud.SharedSources
+            .Select(source => source.OwnerEmail.Length > 0 ? source.OwnerEmail : source.RegisteredBy)
+            .Where(owner => owner.Length > 0)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList(),
     };
 
     private static ProjectCatalogItem FromLegacy(string path, AlbumProject project) => new()

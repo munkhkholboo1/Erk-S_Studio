@@ -29,6 +29,9 @@
     <ProjectReference Include="..\ErkS.Studio.Contracts\ErkS.Studio.Contracts.csproj" />
     <ProjectReference Include="..\ErkS.Sync.Core\ErkS.Sync.Core.csproj" />
     <ProjectReference Include="..\ErkS.Updates\ErkS.Updates.csproj" />
+    <!-- The update window's face, shared with the program that shows it while Studio is closed. -->
+    <Compile Include="..\ErkS.Studio.UpdateWindow\UpdateScreen.cs" Link="Ui\UpdateScreen.cs" />
+    <Compile Include="..\ErkS.Studio.UpdateWindow\UpdateFrame.cs" Link="Ui\UpdateFrame.cs" />
   </ItemGroup>
 
   <ItemGroup>

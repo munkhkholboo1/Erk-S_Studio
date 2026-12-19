@@ -33,6 +33,15 @@ internal sealed class NewProjectDialog : Window
         VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
     };
     private readonly Button createButton;
+    private readonly TextBlock locationHint = new() { Text = "Хадгалах газраа сонгоно уу", FontSize = 12.5, FontWeight = FontWeights.SemiBold, Foreground = StudioTheme.WarningBrush, VerticalAlignment = VerticalAlignment.Center };
+    private readonly RadioButton computerChoice;
+    private readonly RadioButton cloudChoice;
+    private readonly string cloudRefusal;
+    private readonly List<UIElement> cloudRows = [];
+
+    /// <summary>Where the person said it is kept. Nothing is chosen for them: until they say, there is no project.</summary>
+    public ProjectStorage? Location =>
+        computerChoice.IsChecked == true ? ProjectStorage.ThisComputer : cloudChoice.IsChecked == true ? ProjectStorage.Cloud : null;
 
     private OrganizationOption? SelectedOption => organizationBox.SelectedItem as OrganizationOption;
     private IStudioProjectTypeDefinition? SelectedProjectType => projectTypeBox.SelectedItem as IStudioProjectTypeDefinition;
@@ -43,7 +52,7 @@ internal sealed class NewProjectDialog : Window
     {
         get
         {
-            OrganizationOption? organization = SelectedOption;
+            OrganizationOption? organization = Location == ProjectStorage.Cloud ? SelectedOption : null;
             return new ProjectCreationRequest
             {
                 Code = codeBox.Text.Trim(),
@@ -53,7 +62,7 @@ internal sealed class NewProjectDialog : Window
                 InitialStageType = SelectedStage?.Id ?? "model-design",
                 InitialStageName = SelectedStage?.Label ?? "Загвар зураг",
                 Channel = ProjectCreationChannels.Studio,
-                InitiatorType = ProjectInitiatorTypes.DesignOrganization,
+                InitiatorType = organization is null ? ProjectInitiatorTypes.Unknown : ProjectInitiatorTypes.DesignOrganization,
                 InitiatorOrganizationId = organization?.OrganizationId ?? "",
                 InitiatorOrganizationName = organization?.LegalName ?? "",
                 ClientType = (clientTypeBox.SelectedItem as ClientTypeOption)?.Value ??
@@ -69,8 +78,10 @@ internal sealed class NewProjectDialog : Window
 
     public NewProjectDialog(
         IReadOnlyList<StudioCloudOrganization> organizations,
-        Func<StudioCloudOrganization, System.Windows.Media.ImageSource?>? logoResolver = null)
+        Func<StudioCloudOrganization, System.Windows.Media.ImageSource?>? logoResolver = null,
+        string cloudRefusal = "")
     {
+        this.cloudRefusal = cloudRefusal;
         this.logoResolver = logoResolver;
         this.organizations = organizations
             .Where(StudioOrganizationAccessPolicy.CanCreateDesignProject)
@@ -80,7 +91,7 @@ internal sealed class NewProjectDialog : Window
             .ToArray();
         Title = "Шинэ төсөл";
         Width = 720;
-        Height = 690;
+        Height = 800;
         MinWidth = 620;
         MinHeight = 610;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
@@ -101,7 +112,15 @@ internal sealed class NewProjectDialog : Window
         clientTypeBox.SelectedIndex = 0;
         TextSearch.SetTextPath(organizationBox, nameof(OrganizationOption.SearchText));
         organizationBox.ItemTemplate = CreateOrganizationOptionTemplate();
-        createButton = StudioWidgets.CreatePrimaryButton("Төсөл үүсгэх");
+        computerChoice = LocationCard(StudioIcons.Computer, "Энэ компьютер", false,
+            "Зөвхөн энэ компьютерт хадгална", "Интернэтгүй ажиллана", "Бусадтай хуваалцахгүй");
+        cloudChoice = cloudRefusal.Length > 0
+            ? LocationCard(StudioIcons.Cloud, "Үүлэн", true, cloudRefusal)
+            : LocationCard(StudioIcons.Cloud, "Үүлэн", true, "Erk-S үүлэнд хадгална", "Бусадтай хамтран ажиллана", "Офлайнд засаад, дараа нь илгээнэ");
+        cloudChoice.IsEnabled = cloudRefusal.Length == 0;
+        computerChoice.Checked += (_, _) => RefreshLocation();
+        cloudChoice.Checked += (_, _) => RefreshLocation();
+        createButton = StudioWidgets.CreatePrimaryButton("Үүсгэх");
         createButton.IsDefault = true;
         createButton.Click += (_, _) => Accept();
         StudioTheme.Apply(this);
@@ -114,28 +133,33 @@ internal sealed class NewProjectDialog : Window
     private UIElement BuildContent()
     {
         var root = new DockPanel { Margin = new Thickness(18) };
-        var actions = new StackPanel
-        {
-            Orientation = Orientation.Horizontal,
-            HorizontalAlignment = HorizontalAlignment.Right,
-            Margin = new Thickness(0, 14, 0, 0),
-        };
-        var cancel = StudioWidgets.CreateButton("Болих");
+        var bottom = new DockPanel { Margin = new Thickness(0, 14, 0, 0) };
+        var actions = new StackPanel { Orientation = Orientation.Horizontal };
+        var cancel = StudioWidgets.CreateButton("Цуцлах");
         cancel.IsCancel = true;
         cancel.Click += (_, _) => DialogResult = false;
         actions.Children.Add(cancel);
         actions.Children.Add(createButton);
-        DockPanel.SetDock(actions, Dock.Bottom);
-        root.Children.Add(actions);
+        DockPanel.SetDock(actions, Dock.Right);
+        bottom.Children.Add(actions);
+        bottom.Children.Add(locationHint);
+        DockPanel.SetDock(bottom, Dock.Bottom);
+        root.Children.Add(bottom);
 
         var form = new StackPanel { MaxWidth = 760 };
         form.Children.Add(StudioWidgets.CreateTitle("Шинэ төсөл"));
-        form.Children.Add(StudioWidgets.CreateHint(
-            "Төсөл таны админ эрхтэй зураг төслийн байгууллагын Cloud workspace-д үүснэ."));
-        form.Children.Add(StudioWidgets.CreateFormRow("Үүсгэгч байгууллага", organizationBox));
-        form.Children.Add(StudioWidgets.CreateFormRow("Эрхийн мэдээлэл", BuildOrganizationDetails()));
-        form.Children.Add(StudioWidgets.CreateFormRow("Төслийн код", codeBox));
         form.Children.Add(StudioWidgets.CreateFormRow("Төслийн нэр", nameBox));
+        form.Children.Add(StudioWidgets.CreateFormRow("Төслийн код", codeBox));
+        form.Children.Add(new TextBlock { Text = "Хаана хадгалах вэ?", FontSize = 14, FontWeight = FontWeights.Bold, Foreground = StudioTheme.TextBrush, Margin = new Thickness(0, 12, 0, 3) });
+        form.Children.Add(StudioWidgets.CreateHint("Заавал сонгоно, сонгоогүй бол «Үүсгэх» идэвхжихгүй."));
+        var places = new System.Windows.Controls.Primitives.UniformGrid { Rows = 1, Margin = new Thickness(-7, 10, -7, 14) };
+        places.Children.Add(computerChoice);
+        places.Children.Add(cloudChoice);
+        form.Children.Add(places);
+        cloudRows.Add(StudioWidgets.CreateFormRow("Үүсгэгч байгууллага", organizationBox));
+        cloudRows.Add(StudioWidgets.CreateFormRow("Эрхийн мэдээлэл", BuildOrganizationDetails()));
+        foreach (UIElement row in cloudRows)
+            form.Children.Add(row);
         form.Children.Add(StudioWidgets.CreateFormRow("Төслийн төрөл", projectTypeBox));
         form.Children.Add(StudioWidgets.CreateFormRow("Үе шат", stageBox));
         form.Children.Add(StudioWidgets.CreateFormRow("Захиалагчийн төрөл", clientTypeBox));
@@ -158,6 +182,55 @@ internal sealed class NewProjectDialog : Window
         MinHeight = 58,
         Child = organizationDetails,
     };
+
+    private void RefreshLocation()
+    {
+        bool cloud = Location == ProjectStorage.Cloud;
+        foreach (UIElement row in cloudRows)
+            row.Visibility = cloud ? Visibility.Visible : Visibility.Collapsed;
+        locationHint.Visibility = Location is null ? Visibility.Visible : Visibility.Hidden;
+        createButton.IsEnabled = Location is not null && (!cloud || SelectedOption is not null);
+    }
+
+    private static RadioButton LocationCard(string icon, string title, bool cloud, params string[] lines)
+    {
+        var tile = new Border
+        {
+            Width = 36,
+            Height = 36,
+            CornerRadius = new CornerRadius(7),
+            Background = StudioTheme.PanelRaisedBrush,
+            HorizontalAlignment = HorizontalAlignment.Left,
+            Margin = new Thickness(0, 0, 0, 10),
+            Child = new StudioIcon(icon, 20) { Foreground = cloud ? new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0x7C, 0xC4, 0xF0)) : StudioTheme.TextBrush },
+        };
+        StudioIcon.SetMonochrome(tile, true);
+        var words = new StackPanel();
+        words.Children.Add(tile);
+        words.Children.Add(new TextBlock { Text = title, FontSize = 14, FontWeight = FontWeights.Bold, Foreground = StudioTheme.TextBrush, Margin = new Thickness(0, 0, 0, 5) });
+        foreach (string line in lines)
+            words.Children.Add(new TextBlock { Text = line, FontSize = 12, Foreground = StudioTheme.MutedTextBrush, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 3) });
+        var card = new RadioButton { Content = words, GroupName = "project-location", Margin = new Thickness(7, 0, 7, 0), Style = LocationCardStyle };
+        System.Windows.Automation.AutomationProperties.SetName(card, title);
+        return card;
+    }
+
+    private static readonly Style LocationCardStyle = (Style)System.Windows.Markup.XamlReader.Parse("""
+        <Style xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" TargetType="RadioButton">
+          <Setter Property="Cursor" Value="Hand"/><Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+          <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="RadioButton">
+            <Border x:Name="B" CornerRadius="10" BorderThickness="1.4" BorderBrush="#5E6778" Background="#0F131A" Padding="16,15,14,13" MinHeight="150">
+              <Grid><ContentPresenter/>
+                <Grid Width="18" Height="18" HorizontalAlignment="Right" VerticalAlignment="Top">
+                  <Ellipse x:Name="R" Stroke="#5E6778" StrokeThickness="1.6"/><Ellipse x:Name="D" Width="9" Height="9" Fill="#F07030" Visibility="Hidden"/></Grid></Grid></Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="B" Property="BorderBrush" Value="#A8AFBC"/></Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="B" Property="BorderBrush" Value="#ECEFF4"/></Trigger>
+              <Trigger Property="IsChecked" Value="True"><Setter TargetName="B" Property="BorderBrush" Value="#F07030"/><Setter TargetName="B" Property="Background" Value="#222834"/><Setter TargetName="R" Property="Stroke" Value="#F07030"/><Setter TargetName="D" Property="Visibility" Value="Visible"/></Trigger>
+              <Trigger Property="IsEnabled" Value="False"><Setter TargetName="B" Property="Opacity" Value="0.5"/></Trigger>
+            </ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
+        </Style>
+        """);
 
     private void RefreshStageOptions()
     {
@@ -194,8 +267,8 @@ internal sealed class NewProjectDialog : Window
         organizationBox.ItemsSource = options;
         organizationBox.SelectedIndex = options.Length > 0 ? 0 : -1;
         organizationBox.IsEnabled = options.Length > 0;
-        createButton.IsEnabled = options.Length > 0;
         RefreshOrganizationDetails();
+        RefreshLocation();
     }
 
     private void RefreshOrganizationDetails()
@@ -229,12 +302,15 @@ internal sealed class NewProjectDialog : Window
             ShowRequiredMessage("Төслийн код болон нэрийг бөглөнө үү.");
             return;
         }
-        if (string.IsNullOrWhiteSpace(request.InitiatorOrganizationId) || SelectedOption is null)
+        if (Location is null)
+            return;
+        bool cloud = Location == ProjectStorage.Cloud;
+        if (cloud && (string.IsNullOrWhiteSpace(request.InitiatorOrganizationId) || SelectedOption is null))
         {
             ShowRequiredMessage("Төсөл үүсгэх байгууллагаа сонгоно уу.");
             return;
         }
-        if (string.IsNullOrWhiteSpace(request.ClientName))
+        if (cloud && string.IsNullOrWhiteSpace(request.ClientName))
         {
             ShowRequiredMessage(ProjectClientTypes.ClientNameFieldLabel(request.ClientType) + "-ийг оруулна уу.");
             clientNameBox.Focus();

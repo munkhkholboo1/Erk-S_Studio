@@ -579,6 +579,11 @@ foreach ($bridgeTool in @("stu.ps1", "stu.cmd")) {
 Copy-Item -LiteralPath (Join-Path $UpdatesPackage "net8.0\ErkS.Updates.dll") -Destination (Join-Path $PublishDirectory "ErkS.Updates.dll") -Force
 Get-ChildItem -LiteralPath $PublishDirectory -File -Filter "ErkS.Updates.xml" | Remove-Item -Force
 
+# The update window for the time Studio is closed (StudioDeltaUpdate.WindowFolder).
+& dotnet build (Join-Path $SourceRoot "src\ErkS.Studio.UpdateWindow\ErkS.Studio.UpdateWindow.csproj") -c Release -v q -nologo -o (Join-Path $PublishDirectory "update-window")
+if ($LASTEXITCODE -ne 0) {
+    throw "ErkS.Studio.UpdateWindow build failed."
+}
 Copy-Item -LiteralPath (Join-Path $InstallerRoot "Uninstall-ErkS-Studio.ps1") -Destination $PublishDirectory -Force
 Get-ChildItem -LiteralPath $PublishDirectory -Recurse -File -Filter "*.pdb" | Remove-Item -Force
 Get-ChildItem -LiteralPath $PublishDirectory -File -Filter "Microsoft.Web.WebView2.*.xml" | Remove-Item -Force
@@ -683,6 +688,11 @@ if (-not (Test-Path -LiteralPath $PublishedSyncExe -PathType Leaf)) {
     throw "Release gate: ErkS.Sync.exe үүссэнгүй."
 }
 Invoke-ErkSCodeSign -Path $PublishedSyncExe -SigningContext $SigningContext
+$PublishedWindowExe = Join-Path $PublishDirectory "update-window\ErkS.Studio.UpdateWindow.exe"
+if (-not (Test-Path -LiteralPath $PublishedWindowExe -PathType Leaf)) {
+    throw "Release gate: update-window\ErkS.Studio.UpdateWindow.exe үүссэнгүй."
+}
+Invoke-ErkSCodeSign -Path $PublishedWindowExe -SigningContext $SigningContext
 $PublishedUpdaterExe = Join-Path $PublishDirectory "updater\ErkS.Updates.Apply.exe"
 if (-not (Test-Path -LiteralPath $PublishedUpdaterExe -PathType Leaf)) {
     throw "Release gate: updater\ErkS.Updates.Apply.exe үүссэнгүй."

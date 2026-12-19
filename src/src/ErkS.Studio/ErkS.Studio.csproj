@@ -26,10 +26,12 @@
        product publishes it single-file on its own (Publish-Studio-Demo.ps1). -->
   <ItemGroup Condition="'$(StudioProductBuild)' != 'true'">
     <ProjectReference Include="..\ErkS.Sync\ErkS.Sync.csproj" />
+    <ProjectReference Include="..\ErkS.Studio.UpdateWindow\ErkS.Studio.UpdateWindow.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" />
   </ItemGroup>
 
   <ItemGroup>
     <Content Include="Assets\st.ico" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Assets\file-studio.ico" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Resource Include="Assets\splash-studio-base*.png" />
     <!-- The title bar draws the same lockup file without depending on the app module. -->
     <Compile Include="..\ErkS.Studio.App\Ui\SvgIconLoader.cs" Link="SvgIconLoader.cs" />
@@ -46,6 +48,12 @@
         Lines="$([System.IO.Path]::GetFullPath('$(StudioProductRoot)'))"
         Overwrite="true"
         WriteOnlyWhenDifferent="true" />
+  </Target>
+
+  <!-- Where StudioDeltaUpdate looks for it; the product places its own signed copy (Publish-Studio-Demo.ps1). -->
+  <Target Name="PlaceUpdateWindow" AfterTargets="Build" Condition="'$(StudioProductBuild)' != 'true'">
+    <Copy SourceFiles="..\ErkS.Studio.UpdateWindow\bin\$(Configuration)\net48\ErkS.Studio.UpdateWindow.exe;..\ErkS.Studio.UpdateWindow\bin\$(Configuration)\net48\ErkS.Studio.UpdateWindow.exe.config"
+          DestinationFolder="$(TargetDir)update-window" SkipUnchangedFiles="true" />
   </Target>
 
   <Target Name="WritePublishedDevRootMarker"

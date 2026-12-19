@@ -5,6 +5,7 @@
     <Project Path="src/ErkS.Platform.Core/ErkS.Platform.Core.csproj" />
     <Project Path="src/ErkS.Platform.Pdf/ErkS.Platform.Pdf.csproj" />
     <Project Path="src/ErkS.Studio.App/ErkS.Studio.App.csproj" />
+    <Project Path="src/ErkS.Studio.UpdateWindow/ErkS.Studio.UpdateWindow.csproj" />
     <Project Path="src/ErkS.Studio.Contracts/ErkS.Studio.Contracts.csproj" />
     <Project Path="src/ErkS.Studio/ErkS.Studio.csproj" />
     <Project Path="src/ErkS.Sync.Core/ErkS.Sync.Core.csproj" />

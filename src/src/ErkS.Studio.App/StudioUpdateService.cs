@@ -32,7 +32,12 @@ internal sealed class StudioUpdateLatestResponse
     public string ServerUrl { get; set; } = "";
 }
 
-internal sealed record StudioUpdateProgress(int? Percent, string Message);
+internal sealed record StudioUpdateProgress(
+    int? Percent,
+    string Message,
+    long DoneBytes = 0,
+    long TotalBytes = 0,
+    double BytesPerSecond = 0);
 
 internal static class StudioReleaseInfo
 {
@@ -197,28 +202,36 @@ internal sealed class StudioUpdateService : IUpdatesClient, IDisposable
 
         try
         {
-            if (File.Exists(partial))
-                File.Delete(partial);
-
-            using HttpResponseMessage response = await httpClient.GetAsync(
-                downloadUri,
+            // A download stopped by the person or by the network goes on from where it stopped; the hash and the
+            // signature are checked on the whole file, so a piece that does not belong is never installed.
+            long have = File.Exists(partial) ? new FileInfo(partial).Length : 0;
+            using var request = new HttpRequestMessage(HttpMethod.Get, downloadUri);
+            if (have > 0)
+                request.Headers.Range = new System.Net.Http.Headers.RangeHeaderValue(have, null);
+            using HttpResponseMessage response = await httpClient.SendAsync(
+                request,
                 HttpCompletionOption.ResponseHeadersRead,
                 cancellationToken).ConfigureAwait(true);
+            if (have > 0 && response.StatusCode == System.Net.HttpStatusCode.RequestedRangeNotSatisfiable)
+                throw new InvalidDataException("Өмнө татсан хэсэг таарахгүй байна. Дахин эхнээс нь татна уу.");
             RecordThenThrow(response, "Шинэ хувилбарыг татаж чадсангүй");
+            if (response.StatusCode != System.Net.HttpStatusCode.PartialContent)
+                have = 0; // the server sent the whole file
 
-            long? total = response.Content.Headers.ContentLength;
+            long? total = response.Content.Headers.ContentLength + have;
+            var clock = Stopwatch.StartNew();
             progress?.Report(new StudioUpdateProgress(total is > 0 ? 0 : null, "Шинэ хувилбарыг татаж байна..."));
             await using Stream source = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(true);
             await using (FileStream target = new(
                 partial,
-                FileMode.Create,
+                have > 0 ? FileMode.Append : FileMode.Create,
                 FileAccess.Write,
                 FileShare.None,
                 128 * 1024,
                 FileOptions.Asynchronous | FileOptions.SequentialScan))
             {
                 byte[] buffer = new byte[128 * 1024];
-                long received = 0;
+                long received = have;
                 int lastPercent = -1;
                 while (true)
                 {
@@ -238,7 +251,12 @@ internal sealed class StudioUpdateService : IUpdatesClient, IDisposable
                     string size = total is > 0
                         ? $"{ToMegabytes(received):0.0} / {ToMegabytes(total.Value):0.0} MB"
                         : $"{ToMegabytes(received):0.0} MB";
-                    progress?.Report(new StudioUpdateProgress(percent, $"Татаж байна: {size}"));
+                    progress?.Report(new StudioUpdateProgress(
+                        percent,
+                        $"Татаж байна: {size}",
+                        received,
+                        total ?? 0,
+                        clock.Elapsed.TotalSeconds > 0.5 ? (received - have) / clock.Elapsed.TotalSeconds : 0));
                 }
             }
 
@@ -255,10 +273,27 @@ internal sealed class StudioUpdateService : IUpdatesClient, IDisposable
             progress?.Report(new StudioUpdateProgress(100, "Шинэчлэлт суулгахад бэлэн боллоо."));
             return destination;
         }
-        catch
+        catch (Exception exception) when (exception is InvalidDataException or InvalidOperationException)
         {
-            TryDelete(partial);
+            TryDelete(partial); // what came is not the release: the next try starts clean
             throw;
+        }
+    }
+
+    /// <summary>How much an update would fetch, for the choice the person is shown; 0 when it cannot be said.</summary>
+    public async Task<long> MeasureAsync(StudioUpdateLatestResponse update, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            Uri server = string.IsNullOrWhiteSpace(update.ServerUrl)
+                ? ResolveUpdateServer()
+                : new Uri(update.ServerUrl.Trim().TrimEnd('/') + "/", UriKind.Absolute);
+            UpdatePackageSecurityPolicy.ValidateTransport(server, StudioReleaseInfo.IsDevelopmentBuild);
+            return await StudioDeltaUpdate.MeasureAsync(httpClient, server, update, cancellationToken).ConfigureAwait(true);
+        }
+        catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException or IOException or InvalidDataException or InvalidOperationException or UnauthorizedAccessException or JsonException or UriFormatException)
+        {
+            return 0;
         }
     }
 

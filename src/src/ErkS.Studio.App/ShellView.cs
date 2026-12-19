@@ -25,6 +25,7 @@ internal sealed partial class ShellView : IDisposable
     {
         Home,
         Projects,
+        SharedWork,
         Companies,
         Foundation,
         Participants,
@@ -45,6 +46,7 @@ internal sealed partial class ShellView : IDisposable
     private readonly CancellationTokenSource releaseListening = new();
     private string preparingUpdateVersion = "";
     private string? preparedUpdateStaging;
+    private StudioUpdateLatestResponse? preparedUpdate;
     private readonly StudioOperationDiagnosticLog operationDiagnosticLog = new();
     private readonly Dictionary<string, StudioOperationDiagnosticIdentity> operationDiagnosticIdentities =
         new(StringComparer.Ordinal);
@@ -142,7 +144,7 @@ internal sealed partial class ShellView : IDisposable
     private string requestedProfileImageKey = "";
     private readonly Button productUpdateButton = StudioWidgets.CreateActionButton(StudioIcons.Update, "Шинэчлэлт", "Erk-S Studio шинэчлэлт шалгах");
     private readonly Border railUpdateRow = new();
-    private readonly StudioIcon railUpdateIcon = new(StudioIcons.Update, 16);
+    private readonly System.Windows.Shapes.Ellipse railUpdateDot = new() { Width = 8, Height = 8 };
     private readonly TextBlock railUpdateText = new();
     private StudioUpdateLatestResponse? availableProductUpdate;
     private bool productUpdateCheckInProgress;
@@ -535,7 +537,6 @@ internal sealed partial class ShellView : IDisposable
         ApplyPreparedUpdateOnClose();
         productUpdates.Dispose();
         productCatalog.Dispose();
-        siteImages.Dispose();
     }
 
     private UIElement BuildShell()
@@ -548,8 +549,8 @@ internal sealed partial class ShellView : IDisposable
         DockPanel.SetDock(footer, Dock.Bottom);
         root.Children.Add(footer);
 
-        navPanel.Margin = new Thickness(12, 6, 12, 8);
-        var railLayout = new DockPanel { Width = 216 };
+        navPanel.Margin = new Thickness(16, 6, 16, 8);
+        var railLayout = new DockPanel { Width = RailWidth };
         var brand = BuildBrandBlock();
         DockPanel.SetDock(brand, Dock.Top);
         railLayout.Children.Add(brand);
@@ -564,8 +565,9 @@ internal sealed partial class ShellView : IDisposable
         });
         var rail = new Border
         {
-            Background = StudioTheme.BrandBrush,
-            BorderThickness = new Thickness(0),
+            Background = StudioTheme.PanelBrush,
+            BorderBrush = StudioTheme.BorderBrush,
+            BorderThickness = new Thickness(0, 1, 1, 0),
             Child = railLayout,
         };
         DockPanel.SetDock(rail, Dock.Left);
@@ -573,6 +575,7 @@ internal sealed partial class ShellView : IDisposable
 
         pages[StudioPage.Home] = BuildHomePage();
         pages[StudioPage.Projects] = BuildProjectsPage();
+        pages[StudioPage.SharedWork] = BuildSharedWorkPage();
         pages[StudioPage.Companies] = BuildCompaniesPage();
         pages[StudioPage.Foundation] = BuildFoundationPage();
         pages[StudioPage.Participants] = BuildParticipantsPage();
@@ -600,37 +603,25 @@ internal sealed partial class ShellView : IDisposable
         return shell;
     }
 
+    private const double RailWidth = 248;
+    private static readonly Brush NavStripBrush = CreateFrozen(StudioTheme.BrandAccentColor);
+
     private UIElement BuildBrandBlock()
     {
-        var stack = new StackPanel
-        {
-            Orientation = Orientation.Horizontal,
-            VerticalAlignment = VerticalAlignment.Center,
-        };
+        var stack = new StackPanel();
         stack.Children.Add(new Image
         {
-            Source = SvgIconLoader.TryLoad(StudioWidgets.GetAssetPath("st-mark-dark.svg")),
-            Width = 32,
-            Height = 32,
-            Margin = new Thickness(0, 0, 10, 0),
+            Source = SvgIconLoader.TryLoad(StudioWidgets.GetAssetPath("st-lockup-dark.svg")),
+            Height = 36,
+            HorizontalAlignment = HorizontalAlignment.Left,
         });
-        // The product's name is the lockup in the title bar right above; this is the way home.
-        var words = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-        words.Children.Add(new TextBlock
-        {
-            Text = "Нүүр хуудас",
-            FontSize = 14,
-            FontWeight = FontWeights.SemiBold,
-            Foreground = StudioTheme.TextBrush,
-        });
-        words.Children.Add(mastheadIdentityText);
-        stack.Children.Add(words);
+        mastheadIdentityText.Margin = new Thickness(46, 4, 0, 0);
+        stack.Children.Add(mastheadIdentityText);
         // The mark is the way back to the home page, the way a masthead is.
         var brand = new Border
         {
-            Width = 216,
-            Padding = new Thickness(18, 16, 14, 16),
-            Margin = new Thickness(0, 0, 0, 8),
+            Width = RailWidth,
+            Padding = new Thickness(30, 30, 14, 22),
             BorderThickness = new Thickness(0),
             Background = Brushes.Transparent,
             Cursor = System.Windows.Input.Cursors.Hand,
@@ -709,93 +700,52 @@ internal sealed partial class ShellView : IDisposable
         PopulateAccountMenu(accountMenu);
         accountButton.ContextMenu = accountMenu;
         var accountPanel = new StackPanel();
-        // The rail is on screen whatever page is open, so this is the one place
-        // a waiting update can be seen from the home page and from inside a
-        // project alike. It used to live only in the project list's header.
-        accountPanel.Children.Add(BuildRailUpdateRow());
         var notificationHost = new Grid { Margin = new Thickness(0, 0, 0, 8) };
         notificationHost.Children.Add(notificationsRailButton);
         notificationHost.Children.Add(notificationsRailBadge);
         accountPanel.Children.Add(notificationHost);
         accountPanel.Children.Add(accountButton);
+        // The rail is on screen whatever page is open, so this is the one place
+        // a waiting update can be seen from the home page and from inside a
+        // project alike. It used to live only in the project list's header.
+        UIElement version = BuildRailUpdateRow();
+        railUpdateRow.Margin = new Thickness(0, 8, 0, 0);
+        accountPanel.Children.Add(version);
+        accountPanel.Children.Add(BuildRailCloudRow());
         return new Border
         {
-            BorderThickness = new Thickness(0),
-            Padding = new Thickness(14, 12, 10, 12),
+            BorderBrush = StudioTheme.BorderBrush,
+            BorderThickness = new Thickness(0, 1, 0, 0),
+            Margin = new Thickness(16, 0, 16, 0),
+            Padding = new Thickness(0, 12, 0, 12),
             Child = accountPanel,
         };
     }
 
-    /// <summary>
-    /// The rail's own update row. Quiet while the build is current - a line
-    /// that offers to check - and unmistakable once a version is waiting, so
-    /// nobody has to walk to the project list to find out.
-    /// </summary>
-    private UIElement BuildRailUpdateRow()
+    private readonly TextBlock railCloudText = new() { FontSize = 11.5, VerticalAlignment = VerticalAlignment.Center };
+    private readonly StudioIcon railCloudIcon = new(StudioIcons.Cloud, 16) { Margin = new Thickness(10, 0, 5, 0) };
+
+    private UIElement BuildRailCloudRow()
     {
-        railUpdateRow.Margin = new Thickness(0, 0, 0, 8);
-        railUpdateRow.Padding = new Thickness(10, 7, 10, 7);
-        railUpdateRow.CornerRadius = new CornerRadius(6);
-        railUpdateRow.Cursor = System.Windows.Input.Cursors.Hand;
-        railUpdateRow.MouseLeftButtonUp += async (_, _) =>
-            await CheckForProductUpdateAsync(interactive: true);
-
-        var row = new StackPanel { Orientation = Orientation.Horizontal };
-        railUpdateIcon.Margin = new Thickness(0, 0, 8, 0);
-        row.Children.Add(railUpdateIcon);
-        railUpdateText.FontSize = 11.5;
-        railUpdateText.VerticalAlignment = VerticalAlignment.Center;
-        railUpdateText.TextTrimming = TextTrimming.CharacterEllipsis;
-        railUpdateText.MaxWidth = 168;
-        row.Children.Add(railUpdateText);
-        railUpdateRow.Child = row;
-
-        RefreshProductUpdateIndicator();
-        return railUpdateRow;
+        StudioIcon.SetMonochrome(railCloudIcon, true);
+        var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 3, 0, 0), Background = Brushes.Transparent };
+        row.Children.Add(railCloudIcon);
+        row.Children.Add(railCloudText);
+        ShowCloudConnection(null);
+        return row;
     }
 
-    /// <summary>
-    /// Puts the update state on both the rail and the project list's button,
-    /// from one description of that state, so the two cannot disagree.
-    /// </summary>
-    private void RefreshProductUpdateIndicator()
+    /// <summary>What the last real question to the cloud answered; null before one is asked.</summary>
+    private void ShowCloudConnection(bool? answered)
     {
-        if (productUpdateCheckInProgress)
+        railCloudText.Text = answered switch
         {
-            railUpdateRow.Background = Brushes.Transparent;
-            railUpdateIcon.Icon = StudioIcons.Refresh;
-            railUpdateIcon.Foreground = StudioTheme.MutedTextBrush;
-            railUpdateText.Text = "Шалгаж байна…";
-            railUpdateText.Foreground = StudioTheme.MutedTextBrush;
-            railUpdateText.FontWeight = FontWeights.Normal;
-            railUpdateRow.ToolTip = "Erk-S Studio шинэчлэлт шалгаж байна";
-            return;
-        }
-
-        if (availableProductUpdate?.IsUpdateAvailable == true)
-        {
-            string version = (availableProductUpdate.Version ?? "").Trim();
-            railUpdateRow.Background = StudioTheme.PrimaryBrush;
-            StudioIcon.SetMonochrome(railUpdateIcon, true);
-            railUpdateIcon.Icon = StudioIcons.Update;
-            railUpdateIcon.Foreground = Brushes.White;
-            railUpdateText.Text = version.Length == 0
-                ? "Шинэ хувилбар бэлэн"
-                : "Шинэ хувилбар " + version;
-            railUpdateText.Foreground = Brushes.White;
-            railUpdateText.FontWeight = FontWeights.SemiBold;
-            railUpdateRow.ToolTip = $"Erk-S Studio {version} татаж суулгах";
-            return;
-        }
-
-        railUpdateRow.Background = Brushes.Transparent;
-        StudioIcon.SetMonochrome(railUpdateIcon, false);
-        railUpdateIcon.Icon = StudioIcons.Confirm;
-        railUpdateIcon.Foreground = StudioTheme.MutedTextBrush;
-        railUpdateText.Text = "Шинэчлэлт алга";
-        railUpdateText.Foreground = StudioTheme.MutedTextBrush;
-        railUpdateText.FontWeight = FontWeights.Normal;
-        railUpdateRow.ToolTip = "Erk-S Studio шинэчлэлт шалгах";
+            true => "Үүлэнд холбогдсон",
+            false => "Үүлэн холбогдсонгүй",
+            _ => account.IsSignedIn ? "Үүлэн шалгаагүй" : "Үүлэнд нэвтрээгүй",
+        };
+        railCloudText.Foreground = answered == false ? StudioTheme.WarningBrush : StudioTheme.MutedTextBrush;
+        railCloudIcon.Foreground = answered == true ? CloudBrush : StudioTheme.FaintTextBrush;
     }
 
     private async Task ToggleAccountAsync()
@@ -918,7 +868,9 @@ internal sealed partial class ShellView : IDisposable
     {
         navPanel.Children.Clear();
         navItems.Clear();
+        AddNavItem(StudioPage.Home, "Нүүр", StudioIcons.Home);
         AddNavItem(StudioPage.Projects, "Төслүүд", StudioIcons.Project);
+        AddNavItem(StudioPage.SharedWork, "Хамтын ажил", StudioIcons.Participants);
         AddNavItem(StudioPage.Companies, "Компани", StudioIcons.Company);
         if (!projectWorkspaceOpen || !state.HasOpenProject)
         {
@@ -1025,10 +977,12 @@ internal sealed partial class ShellView : IDisposable
         });
         var item = new Border
         {
-            MinHeight = 42,
-            Padding = new Thickness(12, 8, 12, 8),
-            Margin = new Thickness(0, 0, 0, 3),
+            MinHeight = 38,
+            Padding = new Thickness(13, 7, 12, 7),
+            Margin = new Thickness(0, 0, 0, 4),
             CornerRadius = new CornerRadius(StudioTheme.CornerRadius),
+            BorderThickness = new Thickness(3, 0, 0, 0),
+            BorderBrush = Brushes.Transparent,
             Background = Brushes.Transparent,
             Child = stack,
             Cursor = System.Windows.Input.Cursors.Hand,
@@ -1069,8 +1023,10 @@ internal sealed partial class ShellView : IDisposable
         {
             var isActive = candidate == activePage;
             item.Background = isActive
-                ? StudioTheme.SelectSoftBrush
+                ? StudioTheme.PanelRaisedBrush
                 : Brushes.Transparent;
+            // The orange strip at the edge of the open page (kit, home/).
+            item.BorderBrush = isActive ? NavStripBrush : Brushes.Transparent;
             if (item.Child is StackPanel stack && stack.Children[1] is TextBlock label)
             {
                 label.Foreground = isActive ? StudioTheme.TextBrush : StudioTheme.MutedTextBrush;
@@ -1092,7 +1048,7 @@ internal sealed partial class ShellView : IDisposable
             RefreshProjects();
             RebuildNavigation();
         }
-        if (page is not StudioPage.Home and not StudioPage.Projects and not StudioPage.Companies &&
+        if (page is not StudioPage.Home and not StudioPage.Projects and not StudioPage.SharedWork and not StudioPage.Companies &&
             !state.HasOpenProject)
         {
             return;
@@ -1587,6 +1543,15 @@ internal sealed partial class ShellView : IDisposable
         // again. Idempotent, so an unseated machine pays a rebuild and nothing else.
         RebuildNavigation();
 
+        // Started by a double click on a project file (StudioFileTypes): opened once the session is final,
+        // by the same road as «Төсөл нээх», so the seat's and the licence's questions are still asked.
+        if (AppDomain.CurrentDomain.GetData("ErkS.Studio.OpenPath") is string { Length: > 0 } asked)
+        {
+            AppDomain.CurrentDomain.SetData("ErkS.Studio.OpenPath", null);
+            if (account.IsSignedIn || SeatedAsBot)
+                await OpenProjectAsync(asked);
+        }
+
         // 🔴 EVERY WAY OF ARRIVING SIGNED IN ENDS HERE, AND ONLY ONE OF THEM
         // USED TO ASK FOR THE PROOF. The token was fetched inside the
         // interactive sign-in only, so the ordinary launch - where Studio
@@ -1635,162 +1600,6 @@ internal sealed partial class ShellView : IDisposable
         }
     }
 
-    private async Task CheckForProductUpdateAsync(bool interactive)
-    {
-        if (productUpdateCheckInProgress)
-            return;
-
-        if (interactive && availableProductUpdate?.IsUpdateAvailable == true)
-        {
-            ShowProductUpdateDialog(availableProductUpdate);
-            return;
-        }
-
-        if (!interactive && StudioDeltaUpdate.TakeFailedApply() is { } failedUpdate)
-        {
-            SetStatus(failedUpdate);
-            StudioMessageDialog.Show(Window.GetWindow(Root), failedUpdate, "Erk-S Studio шинэчлэлт", MessageBoxButton.OK, MessageBoxImage.Warning);
-        }
-
-        productUpdateCheckInProgress = true;
-        productUpdateButton.IsEnabled = false;
-        SetProductUpdateButtonLabel("Шалгаж байна");
-        RefreshProductUpdateIndicator();
-        try
-        {
-            StudioUpdateLatestResponse result = await productUpdates.CheckAsync();
-            availableProductUpdate = result.IsUpdateAvailable ? result : null;
-            if (result.IsUpdateAvailable)
-            {
-                SetProductUpdateButtonLabel(string.IsNullOrWhiteSpace(result.Version) ? "Шинэ хувилбар" : result.Version);
-                productUpdateButton.ToolTip = $"Erk-S Studio {result.Version} татаж суулгах";
-                SetStatus($"Erk-S Studio {result.Version} шинэ хувилбар бэлэн байна.");
-                if (interactive)
-                    ShowProductUpdateDialog(result);
-                else
-                    _ = PrepareProductUpdateAsync(result);
-                return;
-            }
-
-            SetProductUpdateButtonLabel("Шинэчлэлт");
-            productUpdateButton.ToolTip = "Erk-S Studio шинэчлэлт шалгах";
-            if (interactive)
-            {
-                StudioMessageDialog.Show(
-                    Window.GetWindow(Root),
-                    $"Erk-S Studio {StudioReleaseInfo.ShortVersion} хамгийн сүүлийн хувилбар байна.",
-                    "Шинэчлэлт",
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Information);
-            }
-        }
-        catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException or InvalidOperationException or JsonException)
-        {
-            SetProductUpdateButtonLabel("Шинэчлэлт");
-            productUpdateButton.ToolTip = "Шинэчлэлт шалгах үед алдаа гарлаа. Дахин оролдох";
-            if (interactive)
-            {
-                StudioMessageDialog.Show(
-                    Window.GetWindow(Root),
-                    "Шинэчлэлт шалгаж чадсангүй. Интернет холболтоо шалгаад дахин оролдоно уу.\n\n" + exception.Message,
-                    "Erk-S Studio шинэчлэлт",
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Warning);
-            }
-        }
-        finally
-        {
-            productUpdateCheckInProgress = false;
-            productUpdateButton.IsEnabled = true;
-            RefreshProductUpdateIndicator();
-        }
-    }
-
-    /// <summary>
-    /// A new version is fetched in the background as soon as it is known (owner, 2026-10-26: files that are
-    /// not loaded are replaced without closing; closing is asked only for loaded ones; Master, 2026-10-27:
-    /// the laptop knew 127 and waited). Only changed files come: «live» ones go in now; the rest wait for
-    /// Studio's own close - nothing is closed for the person, nothing is saved for them.
-    /// </summary>
-    private async Task PrepareProductUpdateAsync(StudioUpdateLatestResponse update)
-    {
-        if (string.IsNullOrWhiteSpace(update.Version) || preparingUpdateVersion == update.Version)
-            return;
-        preparingUpdateVersion = update.Version;
-        try
-        {
-            StudioDeltaResult delta = await productUpdates.TryDeltaAsync(update);
-            switch (delta.Outcome)
-            {
-                case StudioDeltaOutcome.AppliedLive:
-                    availableProductUpdate = null;
-                    SetProductUpdateButtonLabel("Шинэчлэлт");
-                    productUpdateButton.ToolTip = "Erk-S Studio шинэчлэлт шалгах";
-                    SetStatus($"Erk-S Studio {update.Version} шинэчлэлт Studio-г хаалгүйгээр орлоо.");
-                    RefreshProductUpdateIndicator();
-                    break;
-                case StudioDeltaOutcome.ReadyToRestart:
-                    preparedUpdateStaging = delta.Staging;
-                    productUpdateButton.ToolTip = $"Erk-S Studio {update.Version} татагдсан — Studio-г хаахад сууна (одоо суулгах бол дарна уу)";
-                    SetStatus($"Erk-S Studio {update.Version} татагдлаа — Studio-г хаахад сууна.");
-                    break;
-            }
-        }
-        catch (Exception exception) when (exception is HttpRequestException or IOException or InvalidDataException or InvalidOperationException or TaskCanceledException or UnauthorizedAccessException)
-        {
-            preparingUpdateVersion = ""; // the next notice tries again; the button still offers it
-        }
-    }
-
-    /// <summary>Studio closes by the person's own hand: a fetched update goes in behind it, Studio is not started again.</summary>
-    private void ApplyPreparedUpdateOnClose()
-    {
-        if (preparedUpdateStaging is not { } staging || StudioDeltaUpdate.ApplierLaunched)
-            return;
-        try
-        {
-            StudioDeltaUpdate.LaunchApplier(staging, relaunchStudio: false);
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidOperationException or System.ComponentModel.Win32Exception)
-        {
-            // The button offers it again at the next start.
-        }
-    }
-
-    /// <summary>A Studio version was published: one check now, so the button shows «Шинэчлэлт бэлэн» at once.</summary>
-    private void OnStudioPublished(string version)
-    {
-        static string Plain(string? text) => (text ?? "").Trim().TrimStart('v', 'V');
-        string published = Plain(version);
-        if (published.Length == 0 ||
-            published.Equals(Plain(StudioDeltaUpdate.InstalledVersion ?? StudioReleaseInfo.ShortVersion), StringComparison.OrdinalIgnoreCase) ||
-            published.Equals(Plain(availableProductUpdate?.Version), StringComparison.OrdinalIgnoreCase))
-        {
-            return;
-        }
-        _ = CheckForProductUpdateAsync(interactive: false);
-    }
-
-    private void ShowProductUpdateDialog(StudioUpdateLatestResponse update)
-    {
-        var dialog = new StudioUpdateDialog(productUpdates, update)
-        {
-            Owner = StudioDialogFront.Owner(Window.GetWindow(Root)),
-        };
-        StudioDialogFront.Keep(dialog);
-        dialog.ShowDialog();
-    }
-
-    private void SetProductUpdateButtonLabel(string label)
-    {
-        if (productUpdateButton.Content is StackPanel stack &&
-            stack.Children.Count > 1 &&
-            stack.Children[1] is TextBlock text)
-        {
-            text.Text = label;
-        }
-    }
-
     private void RefreshProjects()
     {
         if (string.IsNullOrWhiteSpace(loadedProfileImageKey))
@@ -1811,6 +1620,7 @@ internal sealed partial class ShellView : IDisposable
             if (!IsOperationContextCurrent(operationContext))
                 return;
             projectRows = Array.Empty<ProjectRow>();
+            ShowCloudConnection(null);
             RefreshHomeRecentProjects();
             projectRefreshNotice = "";
             ApplyProjectFilter();
@@ -1826,7 +1636,7 @@ internal sealed partial class ShellView : IDisposable
         // assignment list hides everything rather than nothing - see
         // StudioBotProjectVisibility.
         List<ProjectCatalogItem> localProjects = new LocalProjectCatalog()
-            .ListProjects()
+            .ListProjects(project => StudioCardPendingWork.Split(project, account.Current?.Email, StudioDeviceIdentity.Fingerprint))
             .Where(item => MaySeeProject(item.ProjectId))
             .ToList();
         var rows = new List<ProjectRow>();
@@ -1844,6 +1654,7 @@ internal sealed partial class ShellView : IDisposable
                     .ToList();
             if (!IsOperationContextCurrent(operationContext))
                 return;
+            ShowCloudConnection(true);
             var accessibleProjectIds = cloudProjects
                 .Select(item => item.ProjectId)
                 .Where(item => !string.IsNullOrWhiteSpace(item))
@@ -1865,13 +1676,22 @@ internal sealed partial class ShellView : IDisposable
                 string designOrganization = local is not null && !string.IsNullOrWhiteSpace(local.DesignOrganization)
                     ? local.DesignOrganization
                     : cloud.DesignOrganizationName;
+                ProjectStorageState cloudState = ProjectStorageState.OfCloud(
+                    shared: !cloud.CurrentUserIsCreator || WorksWithOthers(local),
+                    hasLocalCopy: local is not null,
+                    cloudAnswered: true,
+                    local?.SyncStatus ?? "",
+                    local?.PendingChangeCount ?? 0,
+                    local?.LevelCloudToken ?? "",
+                    cloud.ConcurrencyToken,
+                    local?.PendingElsewhereCount ?? 0);
                 rows.Add(new ProjectRow(
                     cloud.ProjectCode,
                     cloud.Name,
                     ProjectStageLabel(cloud.CurrentStage),
                     ProjectCreatorLabel(initiatorType, initiatorOrganization),
                     designOrganization,
-                    local is null ? "Cloud · Mirror үүсээгүй" : "Cloud · Linked",
+                    cloudState.StorageLabel + " · " + cloudState.SyncLabel,
                     local?.ProjectPath ?? "",
                     local?.IsLegacyProject ?? false,
                     cloud.ProjectId,
@@ -1880,6 +1700,9 @@ internal sealed partial class ShellView : IDisposable
                     cloud.CurrentUserScopes)
                 {
                     UpdatedAtUtc = cloud.UpdatedAtUtc,
+                    StorageState = cloudState,
+                    AccessLabel = cloud.CurrentUserIsCreator ? "Таны төсөл" : CloudMayEdit(cloud) ? "Засварлах" : "Үзэх",
+                    MayEdit = CloudMayEdit(cloud),
                 });
             }
 
@@ -1929,6 +1752,7 @@ internal sealed partial class ShellView : IDisposable
             if (!IsOperationContextCurrent(operationContext))
                 return;
             cloudError = exception.Message;
+            ShowCloudConnection(false);
 
             // 🔴 THIS BRANCH WIDENS WHAT IS SHOWN, AND SAYS SO. Everywhere else a
             // cloud-origin folder appears only because the SERVER returned that
@@ -2111,6 +1935,7 @@ internal sealed partial class ShellView : IDisposable
         long accountEpoch = account.SessionEpoch;
 
         IReadOnlyList<StudioCloudOrganization> organizations;
+        string cloudRefusal = "";
         try
         {
             SetStatus("Бүртгэлд хамаарах байгууллагуудыг уншиж байна...");
@@ -2120,18 +1945,15 @@ internal sealed partial class ShellView : IDisposable
         }
         catch (Exception exception) when (exception is StudioAccountException or HttpRequestException or TaskCanceledException)
         {
-            SetStatus("Байгууллагын бүртгэл уншигдсангүй: " + exception.Message);
-            return;
+            // A project on this computer needs no server; the cloud choice says why it is closed.
+            organizations = [];
+            cloudRefusal = "Үүлэнтэй холбогдсонгүй. Холболтоо шалгаад дахин нээнэ үү.";
         }
 
         bool hasManagedDesignOrganization = organizations.Any(
             StudioOrganizationAccessPolicy.CanCreateDesignProject);
-        if (!hasManagedDesignOrganization)
-        {
-            SelectPage(StudioPage.Companies);
-            SetStatus("Төсөл үүсгэхийн өмнө Компани хэсэгт админ эрхтэй зураг төслийн байгууллага үүсгэнэ үү.");
-            return;
-        }
+        if (!hasManagedDesignOrganization && cloudRefusal.Length == 0)
+            cloudRefusal = "Админ эрхтэй зураг төслийн байгууллага алга. «Компани» хэсэгт бүртгүүлнэ.";
 
         var dialog = new NewProjectDialog(
             organizations,
@@ -2140,12 +1962,18 @@ internal sealed partial class ShellView : IDisposable
                 .FirstOrDefault(profile => profile.OrganizationId.Equals(
                     organization.OrganizationId,
                     StringComparison.OrdinalIgnoreCase))
-                ?.LogoPath))
+                ?.LogoPath),
+            cloudRefusal)
         {
             Owner = Window.GetWindow(Root),
         };
         if (dialog.ShowDialog() != true)
             return;
+        if (dialog.Location == ProjectStorage.ThisComputer)
+        {
+            CreateProjectOnThisComputer(dialog.CreationRequest);
+            return;
+        }
         StudioCloudOrganization? chosen = dialog.SelectedOrganization;
         if (chosen is null)
         {
@@ -2160,6 +1988,21 @@ internal sealed partial class ShellView : IDisposable
                 Window.GetWindow(Root),
                 StudioRelationshipAction.CreateProjectForClient,
                 counterparty));
+    }
+
+    /// <summary>A project kept on this computer alone: nothing about it is sent anywhere.</summary>
+    private void CreateProjectOnThisComputer(ProjectCreationRequest request)
+    {
+        try
+        {
+            state.NewProject(AttachAccountIdentity(request));
+            EnterProjectWorkspace(StudioPage.Foundation);
+            SetStatus($"Төсөл энэ компьютер дээр үүслээ: {state.ProjectPath}");
+        }
+        catch (Exception exception) when (exception is InvalidOperationException or ArgumentException or IOException or UnauthorizedAccessException)
+        {
+            SetStatus("Төсөл үүссэнгүй: " + exception.Message);
+        }
     }
 
     /// <summary>
@@ -2746,6 +2589,8 @@ internal sealed partial class ShellView : IDisposable
         mastheadIdentityText.Text = acting.IsBot
             ? acting.Mark + " · " + acting.Name
             : "CLOUD ERA";
+        mastheadIdentityText.Visibility = acting.IsBot ? Visibility.Visible : Visibility.Collapsed;
+        RefreshHomeGreeting();
         mastheadIdentityText.Foreground = acting.IsBot
             ? StudioTheme.AccentBrush
             : StudioTheme.MutedTextBrush;
@@ -2941,13 +2786,25 @@ internal sealed partial class ShellView : IDisposable
         SiteAddress = request.SiteAddress,
     };
 
-    private static ProjectRow ToProjectRow(ProjectCatalogItem project) => new(
+    private bool WorksWithOthers(ProjectCatalogItem? local) =>
+        local is not null && local.SharedSourceOwners.Any(owner => !owner.Equals(account.Current?.Email, StringComparison.OrdinalIgnoreCase));
+
+    private static bool CloudMayEdit(StudioCloudProjectSummary cloud) =>
+        cloud.CurrentUserIsCreator || cloud.CurrentUserScopes.Contains("concept.write", StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>A folder on this disk with no answer from the cloud about it: a local project, or an offline copy.</summary>
+    private ProjectStorageState DiskState(ProjectCatalogItem project) =>
+        project.Origin.Equals(ProjectOrigins.Cloud, StringComparison.OrdinalIgnoreCase)
+            ? ProjectStorageState.OfCloud(WorksWithOthers(project), true, false, project.SyncStatus, project.PendingChangeCount, "", "", project.PendingElsewhereCount)
+            : ProjectStorageState.Local;
+
+    private ProjectRow ToProjectRow(ProjectCatalogItem project) => new(
         project.ProjectCode,
         project.DisplayName,
         ProjectStageLabel(project.StageName),
         ProjectCreatorLabel(project.InitiatorType, project.InitiatorOrganization),
         project.DesignOrganization,
-        ProjectConnectionLabel(project),
+        string.Join(" · ", new[] { DiskState(project).StorageLabel, DiskState(project).SyncLabel }.Where(part => part.Length > 0)),
         project.ProjectPath,
         project.IsLegacyProject,
         project.ProjectId,
@@ -2957,6 +2814,8 @@ internal sealed partial class ShellView : IDisposable
     {
         UpdatedAtUtc = new DateTimeOffset(
             DateTime.SpecifyKind(project.LastWriteTimeUtc, DateTimeKind.Utc)),
+        StorageState = DiskState(project),
+        MayEdit = true,
     };
 
     private static string ProjectStageLabel(string stage)
@@ -7457,14 +7316,6 @@ internal sealed partial class ShellView : IDisposable
             : $"{typeLabel}: {organization}";
     }
 
-    private static string ProjectConnectionLabel(ProjectCatalogItem project)
-    {
-        var channel = string.Equals(project.Origin, ProjectOrigins.Cloud, StringComparison.OrdinalIgnoreCase)
-            ? "Cloud"
-            : project.CreationChannel;
-        return $"{channel} · {project.SyncStatus}";
-    }
-
     private string BeginDiagnosticOperation(
         string operation,
         string reasonCode,
@@ -7744,9 +7595,12 @@ internal sealed partial class ShellView : IDisposable
             !CurrentUserIsCreator &&
             !string.IsNullOrWhiteSpace(ServerProjectId) &&
             CurrentUserScopes.Any(scope => scope.Equals("project.leave", StringComparison.OrdinalIgnoreCase));
-        public string PreviewLabel => IsCloudOnly
-            ? "CLOUD ERA"
-            : Connection.StartsWith("Cloud", StringComparison.OrdinalIgnoreCase) ? "CLOUD MIRROR" : "LOCAL PROJECT";
+        public string PreviewLabel => StorageState.StorageLabel;
+        public ProjectStorageState StorageState { get; init; } = ProjectStorageState.Local;
+
+        /// <summary>What this account may do with a cloud project: «Таны төсөл», «Засварлах», «Үзэх».</summary>
+        public string AccessLabel { get; init; } = "";
+        public bool MayEdit { get; init; }
         public ImageSource? ThumbnailSource => thumbnailSource;
 
         public event PropertyChangedEventHandler? PropertyChanged;
