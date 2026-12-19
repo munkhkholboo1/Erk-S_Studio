@@ -90,13 +90,17 @@ internal sealed class StudioPosterDialog : Window
     internal void Choose(string file)
     {
         string refusal = StudioPosterFile.Refusal(file);
+        byte[]? small = refusal.Length > 0 ? null : StudioPosterFile.Thumbnail(file);
+        // Without the small JPEG the card would be the original itself, which computers like this one cannot show.
+        if (refusal.Length == 0 && small is null)
+            refusal = "Энэ зургийг Windows уншиж чадсангүй. JPG эсвэл PNG болгоод сонгоно уу.";
         message.Text = refusal;
         if (refusal.Length > 0)
             return; // what was chosen before stays chosen
         path = file;
-        thumbnail = StudioPosterFile.Thumbnail(file);
-        preview.Source = thumbnail is null ? null : Picture(thumbnail);
-        hint.Text = System.IO.Path.GetFileName(file) + (thumbnail is null ? "  ·  урьдчилж харуулах боломжгүй формат" : "");
+        thumbnail = small!;
+        preview.Source = Picture(thumbnail);
+        hint.Text = System.IO.Path.GetFileName(file);
         send.IsEnabled = true;
     }
 

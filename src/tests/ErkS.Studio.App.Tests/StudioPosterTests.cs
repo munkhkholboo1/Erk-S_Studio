@@ -65,6 +65,7 @@ public sealed class StudioPosterTests
         string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".gif");
         Assert.NotEqual("", StudioPosterFile.Refusal(path));
         File.WriteAllText(path, "x");
+        Assert.Null(StudioPosterFile.Thumbnail(path)); // unreadable: the window refuses it
         try
         {
             Assert.Contains("JPG", StudioPosterFile.Refusal(path), StringComparison.Ordinal);

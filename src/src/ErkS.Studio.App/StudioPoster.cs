@@ -53,8 +53,8 @@ internal static class StudioPosterFile
     }
 
     /// <summary>
-    /// The card's small JPEG. Null when Windows cannot read the picture (WebP without its codec): the server
-    /// then makes its own.
+    /// The card's small JPEG. Null when Windows cannot read the picture (WebP without its codec, or not a
+    /// picture at all): such a file is not published.
     /// </summary>
     public static byte[]? Thumbnail(string path)
     {
