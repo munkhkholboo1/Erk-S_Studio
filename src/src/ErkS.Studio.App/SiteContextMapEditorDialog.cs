@@ -107,8 +107,8 @@ internal sealed class SiteContextMapEditorControl : UserControl, IDisposable
     };
     private readonly ComboBox providerBox = new() { Width = 210, Margin = new Thickness(8, 0, 8, 0) };
     private readonly ComboBox resolutionBox = new() { Width = 160, Margin = new Thickness(8, 0, 8, 0) };
-    private readonly Button editButton = StudioWidgets.CreateIconTextButton("icon-project.svg", "Засварлах");
-    private readonly Button saveEditButton = StudioWidgets.CreateIconTextButton("icon-project.svg", "Хадгалах");
+    private readonly Button editButton = StudioWidgets.CreateIconTextButton("icon-edit.svg", "Засварлах");
+    private readonly Button saveEditButton = StudioWidgets.CreateIconTextButton("icon-save.svg", "Хадгалах");
     private readonly Button cancelEditButton = StudioWidgets.CreateButton("Болих");
     private readonly Button doneButton = StudioWidgets.CreateButton("Дуусгах");
     private readonly Button pageZoomOutButton = StudioWidgets.CreateButton("−");
@@ -119,7 +119,7 @@ internal sealed class SiteContextMapEditorControl : UserControl, IDisposable
         "Газрын зургийг хөдөлгөх",
         "↔");
     private readonly Button landmarkToolButton = StudioWidgets.CreateIconButton(
-        "icon-location-marker.svg",
+        "icon-landmark.svg",
         "Онцгой байршил тэмдэглэх",
         "●");
     private readonly Button distanceToolButton = StudioWidgets.CreateIconButton(

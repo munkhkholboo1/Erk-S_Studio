@@ -273,7 +273,7 @@ internal sealed partial class ShellView : IDisposable
     private readonly TextBlock companyAssignmentText = new() { TextWrapping = TextWrapping.Wrap };
     private readonly TextBlock companyAssignmentPolicyText = new() { TextWrapping = TextWrapping.Wrap };
     private readonly Button projectCompanyLibraryButton = StudioWidgets.CreateIconTextButton(
-        "icon-company.svg",
+        "icon-company-library.svg",
         "Компанийн сан",
         "Төслийн зураг төслийн байгууллагын бүртгэлийг нээх");
     private readonly ListView participantsList = new() { MinHeight = 140, MaxHeight = 260 };
@@ -921,8 +921,8 @@ internal sealed partial class ShellView : IDisposable
     {
         navPanel.Children.Clear();
         navItems.Clear();
-        AddNavItem(StudioPage.Projects, "Төслүүд", "icon-project.svg");
-        AddNavItem(StudioPage.Companies, "Компани", "icon-company.svg");
+        AddNavItem(StudioPage.Projects, "Төслүүд", "icon-projects.svg");
+        AddNavItem(StudioPage.Companies, "Компани", "icon-companies.svg");
         if (!projectWorkspaceOpen || !state.HasOpenProject)
         {
             UpdateProjectChatWidgetVisibility();
@@ -931,20 +931,20 @@ internal sealed partial class ShellView : IDisposable
         }
 
         navPanel.Children.Add(BuildProjectContextBlock());
-        AddNavItem(StudioPage.Foundation, "Төслийн мэдээлэл", "icon-project.svg");
-        AddNavItem(StudioPage.Participants, "Оролцогчид", "icon-company.svg");
+        AddNavItem(StudioPage.Foundation, "Төслийн мэдээлэл", "icon-foundation.svg");
+        AddNavItem(StudioPage.Participants, "Оролцогчид", "icon-participants.svg");
         AddNavItem(StudioPage.Sources, ProjectSurfaceLabel("sources", "Эх үүсвэр"), "icon-sources.svg");
-        AddNavItem(StudioPage.Albums, ProjectSurfaceLabel("albums", "Альбум"), "icon-album.svg");
-        AddNavItem(StudioPage.Portfolio, ProjectSurfaceLabel("portfolio", "Портфолио"), "icon-album.svg");
-        AddNavItem(StudioPage.Boards, ProjectSurfaceLabel("boards", "Самбар"), "icon-album.svg");
-        AddNavItem(StudioPage.Surveys, ProjectSurfaceLabel("surveys", "Санал асуулга"), "icon-chat.svg");
+        AddNavItem(StudioPage.Albums, ProjectSurfaceLabel("albums", "Альбум"), "icon-albums.svg");
+        AddNavItem(StudioPage.Portfolio, ProjectSurfaceLabel("portfolio", "Портфолио"), "icon-portfolio.svg");
+        AddNavItem(StudioPage.Boards, ProjectSurfaceLabel("boards", "Самбар"), "icon-boards.svg");
+        AddNavItem(StudioPage.Surveys, ProjectSurfaceLabel("surveys", "Санал асуулга"), "icon-surveys.svg");
         if (ProjectOwnsGeneralPlanLibraries())
         {
-            AddNavItem(StudioPage.Research, ProjectSurfaceLabel("research", "Судалгаа"), "icon-sources.svg");
-            AddNavItem(StudioPage.Records, ProjectSurfaceLabel("records", "Бичиг баримт"), "icon-publish.svg");
+            AddNavItem(StudioPage.Research, ProjectSurfaceLabel("research", "Судалгаа"), "icon-research.svg");
+            AddNavItem(StudioPage.Records, ProjectSurfaceLabel("records", "Бичиг баримт"), "icon-records.svg");
         }
-        AddNavItem(StudioPage.Reports, ProjectSurfaceLabel("reports", "Тайлан"), "icon-publish.svg");
-        AddNavItem(StudioPage.Archive, ProjectSurfaceLabel("archive", "Архив"), "icon-company.svg");
+        AddNavItem(StudioPage.Reports, ProjectSurfaceLabel("reports", "Тайлан"), "icon-reports.svg");
+        AddNavItem(StudioPage.Archive, ProjectSurfaceLabel("archive", "Архив"), "icon-archive.svg");
         UpdateProjectChatWidgetVisibility();
         HighlightActiveNavItem();
     }

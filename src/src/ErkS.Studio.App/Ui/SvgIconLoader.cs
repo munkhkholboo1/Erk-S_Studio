@@ -30,7 +30,7 @@ internal static class SvgIconLoader
             var viewBox = ReadViewBox(root);
             var group = new DrawingGroup();
 
-            AddDrawings(root, group, Brushes.White);
+            AddDrawings(root, group, Brushes.White, SvgStroke.None);
             return RenderIcon(group, viewBox ?? group.Bounds);
         }
         catch
@@ -91,29 +91,40 @@ internal static class SvgIconLoader
         return bitmap;
     }
 
-    private static void AddDrawings(XElement element, DrawingGroup group, Brush inheritedBrush)
+    /// <summary>
+    /// The stroke a shape inherits. The Erk-S icon set is drawn with strokes only
+    /// (fill="none", stroke="currentColor" on the root), so a loader that reads
+    /// only fill draws those icons as nothing at all.
+    /// </summary>
+    private sealed record SvgStroke(Brush? Brush, double Width, PenLineCap Cap, PenLineJoin Join)
+    {
+        public static SvgStroke None { get; } = new(null, 1, PenLineCap.Flat, PenLineJoin.Miter);
+    }
+
+    private static void AddDrawings(XElement element, DrawingGroup group, Brush inheritedBrush, SvgStroke inheritedStroke)
     {
         var brush = ReadFillBrush(element) ?? inheritedBrush;
+        var stroke = ReadStroke(element, inheritedStroke);
 
         foreach (var child in element.Elements())
         {
             if (child.Name == SvgNamespace + "path")
             {
-                AddPath(child, group, brush);
+                AddPath(child, group, ReadFillBrush(child) ?? brush, ReadStroke(child, stroke));
                 continue;
             }
 
             if (child.Name == SvgNamespace + "circle")
             {
-                AddCircle(child, group, brush);
+                AddCircle(child, group, ReadFillBrush(child) ?? brush, ReadStroke(child, stroke));
                 continue;
             }
 
-            AddDrawings(child, group, brush);
+            AddDrawings(child, group, brush, stroke);
         }
     }
 
-    private static void AddPath(XElement element, DrawingGroup group, Brush brush)
+    private static void AddPath(XElement element, DrawingGroup group, Brush brush, SvgStroke stroke)
     {
         var data = (string?)element.Attribute("d");
         if (string.IsNullOrWhiteSpace(data))
@@ -127,10 +138,10 @@ internal static class SvgIconLoader
             geometry.Freeze();
         }
 
-        group.Children.Add(new GeometryDrawing(brush, null, geometry));
+        group.Children.Add(CreateDrawing(geometry, brush, stroke));
     }
 
-    private static void AddCircle(XElement element, DrawingGroup group, Brush brush)
+    private static void AddCircle(XElement element, DrawingGroup group, Brush brush, SvgStroke stroke)
     {
         var centerX = ReadDouble(element, "cx");
         var centerY = ReadDouble(element, "cy");
@@ -150,7 +161,95 @@ internal static class SvgIconLoader
             geometry.Freeze();
         }
 
-        group.Children.Add(new GeometryDrawing(brush, null, geometry));
+        group.Children.Add(CreateDrawing(geometry, brush, stroke));
+    }
+
+    private static GeometryDrawing CreateDrawing(Geometry geometry, Brush brush, SvgStroke stroke)
+    {
+        Pen? pen = null;
+        if (stroke.Brush is not null)
+        {
+            pen = new Pen(stroke.Brush, stroke.Width)
+            {
+                StartLineCap = stroke.Cap,
+                EndLineCap = stroke.Cap,
+                LineJoin = stroke.Join,
+            };
+            if (pen.CanFreeze)
+            {
+                pen.Freeze();
+            }
+        }
+
+        // A transparent fill under a stroke must not paint: leave it out.
+        var fill = pen is not null && ReferenceEquals(brush, Brushes.Transparent) ? null : brush;
+        return new GeometryDrawing(fill, pen, geometry);
+    }
+
+    private static SvgStroke ReadStroke(XElement element, SvgStroke inherited)
+    {
+        var result = inherited;
+        var raw = ((string?)element.Attribute("stroke"))?.Trim();
+        if (!string.IsNullOrWhiteSpace(raw))
+        {
+            result = result with { Brush = ReadStrokeBrush(raw) };
+        }
+
+        var width = ReadDouble(element, "stroke-width");
+        if (width.HasValue && width.Value > 0)
+        {
+            result = result with { Width = width.Value };
+        }
+
+        switch (((string?)element.Attribute("stroke-linecap"))?.Trim().ToLowerInvariant())
+        {
+            case "round": result = result with { Cap = PenLineCap.Round }; break;
+            case "square": result = result with { Cap = PenLineCap.Square }; break;
+            case "butt": result = result with { Cap = PenLineCap.Flat }; break;
+        }
+
+        switch (((string?)element.Attribute("stroke-linejoin"))?.Trim().ToLowerInvariant())
+        {
+            case "round": result = result with { Join = PenLineJoin.Round }; break;
+            case "bevel": result = result with { Join = PenLineJoin.Bevel }; break;
+            case "miter": result = result with { Join = PenLineJoin.Miter }; break;
+        }
+
+        return result;
+    }
+
+    private static Brush? ReadStrokeBrush(string raw)
+    {
+        if (string.Equals(raw, "none", StringComparison.OrdinalIgnoreCase))
+        {
+            return null;
+        }
+
+        // Icons render on Studio's dark surfaces, the same white the fill path uses.
+        if (string.Equals(raw, "currentColor", StringComparison.OrdinalIgnoreCase))
+        {
+            return Brushes.White;
+        }
+
+        try
+        {
+            if (ColorConverter.ConvertFromString(raw) is not Color color)
+            {
+                return Brushes.White;
+            }
+
+            var brush = new SolidColorBrush(color);
+            if (brush.CanFreeze)
+            {
+                brush.Freeze();
+            }
+
+            return brush;
+        }
+        catch
+        {
+            return Brushes.White;
+        }
     }
 
     private static Rect? ReadViewBox(XElement root)
