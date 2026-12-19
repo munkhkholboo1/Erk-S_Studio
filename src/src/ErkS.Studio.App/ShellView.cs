@@ -537,6 +537,7 @@ internal sealed partial class ShellView : IDisposable
         ApplyPreparedUpdateOnClose();
         productUpdates.Dispose();
         productCatalog.Dispose();
+        posterImages.Dispose();
     }
 
     private UIElement BuildShell()
@@ -2591,6 +2592,7 @@ internal sealed partial class ShellView : IDisposable
             : "CLOUD ERA";
         mastheadIdentityText.Visibility = acting.IsBot ? Visibility.Visible : Visibility.Collapsed;
         RefreshHomeGreeting();
+        _ = RefreshPosterRightsAsync();
         mastheadIdentityText.Foreground = acting.IsBot
             ? StudioTheme.AccentBrush
             : StudioTheme.MutedTextBrush;

@@ -97,6 +97,7 @@ internal sealed partial class ShellView
         };
 
         var side = new StackPanel();
+        side.Children.Add(homePosterCard);
         side.Children.Add(BuildHomeInvitationCard());
         side.Children.Add(BuildHomeNewsCard());
         side.Children.Add(BuildHomePlatformCard());
@@ -203,7 +204,7 @@ internal sealed partial class ShellView
             Height = 40,
             CornerRadius = new CornerRadius(7),
             Background = primary ? StudioTheme.PrimaryBrush : StudioTheme.PanelRaisedBrush,
-            Margin = new Thickness(0, 0, 15, 0),
+            Margin = new Thickness(0, 0, 12, 0),
             Child = new StudioIcon(icon, 20) { Foreground = primary ? Brushes.White : StudioTheme.TextBrush },
         };
         StudioIcon.SetMonochrome(tile, primary);
@@ -223,7 +224,7 @@ internal sealed partial class ShellView
             BorderBrush = line,
             BorderThickness = new Thickness(1),
             HorizontalContentAlignment = HorizontalAlignment.Left,
-            Padding = new Thickness(17, 19, 12, 19),
+            Padding = new Thickness(14, 19, 6, 19),
             Margin = new Thickness(8, 0, 8, 0),
             ToolTip = title,
         };
@@ -590,7 +591,7 @@ internal sealed partial class ShellView
             homeNewsLines.Children.Add(row);
         }
         if (lines.Count == 0)
-            homeNewsLines.Children.Add(new TextBlock { Text = "Шинэчлэлийн тэмдэглэл уншигдаагүй байна.", FontSize = 12.5, Foreground = StudioTheme.FaintTextBrush, Margin = new Thickness(0, 0, 0, 9) });
+            homeNewsLines.Children.Add(new TextBlock { Text = "Шинэчлэлийн тэмдэглэл уншигдаагүй байна.", FontSize = 12.5, TextWrapping = TextWrapping.Wrap, Foreground = StudioTheme.FaintTextBrush, Margin = new Thickness(0, 0, 0, 9) });
         TextBlock read = HomeLink("Бүгдийг унших");
         read.Margin = new Thickness(0, 5, 0, 0);
         read.MouseLeftButtonUp += (_, _) => OpenExternal(productCatalog.SiteUrl + "/release-notes?product=" + StudioReleaseInfo.ProductCode);
@@ -605,7 +606,11 @@ internal sealed partial class ShellView
         if (homeCatalogRequested)
             return;
         homeCatalogRequested = true;
-        FillHomePlatformRows((await productCatalog.ReadAsync()).Releases);
+        StudioCatalogSnapshot catalog = await productCatalog.ReadAsync();
+        FillHomePlatformRows(catalog.Releases);
+        // The owner's own list came with their rights and may already hold a newer one.
+        if (!mayPublishPosters)
+            ShowHomePosters(catalog.Posters);
     }
 
     private void FillHomePlatformRows(IReadOnlyList<StudioCatalogRelease> releases)

@@ -38,6 +38,7 @@ public sealed class EveryBoundaryIsAccountedForTests
     ///                                     error body, then dropped all of it
     ///   StudioAdministrativeUnitCatalogue named its reason on screen, kept none
     ///   StudioProductCatalogService       silent null
+    ///   StudioSiteImageCache              silent null
     ///   StudioUpdateService               EnsureSuccessStatusCode - the worst:
     ///                                     the code AND the sentence destroyed
     ///
@@ -64,7 +65,7 @@ public sealed class EveryBoundaryIsAccountedForTests
         // 🔴 THE POSITIVE CONTROL FOR THE ASSERTION ABOVE. «No uncovered files»
         // is also what a scan that finds no files at all reports, and it would
         // stay green through every future regression. So the covered set is
-        // named too: six owners, every one of them accounted for.
+        // named too: seven owners, every one of them accounted for.
         IReadOnlyList<string> covered = HttpOwners()
             .Where(owner => owner.Covered)
             .Select(owner => owner.File)
@@ -79,6 +80,7 @@ public sealed class EveryBoundaryIsAccountedForTests
                 "StudioAccountService.cs",
                 "StudioAdministrativeUnitCatalogue.cs",
                 "StudioProductCatalogService.cs",
+                "StudioSiteImageCache.cs",
                 "StudioUpdateService.cs",
             },
             covered);
@@ -193,7 +195,7 @@ public sealed class EveryBoundaryIsAccountedForTests
             owners.Add(new HttpOwner(file.Name, covered));
         }
 
-        Assert.True(owners.Count >= 6, "the scan found only " + owners.Count + " HTTP owners");
+        Assert.True(owners.Count >= 7, "the scan found only " + owners.Count + " HTTP owners");
         return owners;
     }
 

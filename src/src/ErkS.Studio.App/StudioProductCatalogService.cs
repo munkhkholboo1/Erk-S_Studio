@@ -29,6 +29,7 @@ internal sealed class StudioCatalogResponse
     public string PartnerImageUrl { get; set; } = "";
     public string PartnerUrl { get; set; } = "";
     public List<StudioCatalogProduct> Products { get; set; } = [];
+    public List<StudioPoster>? Posters { get; set; }
 }
 
 /// <summary>What the site currently offers for one program.</summary>
@@ -51,7 +52,8 @@ internal sealed record StudioCatalogSnapshot(
     string PartnerImageUrl,
     string PartnerUrl,
     IReadOnlyList<StudioCatalogRelease> Releases,
-    bool CameFromSite)
+    bool CameFromSite,
+    IReadOnlyList<StudioPoster> Posters)
 {
     /// <summary>The program the Studio itself is, when the site names it.</summary>
     public StudioCatalogRelease? Featured => Releases.FirstOrDefault(item =>
@@ -161,7 +163,8 @@ internal sealed class StudioProductCatalogService : IDisposable
                 : site!.PartnerImageUrl,
             string.IsNullOrWhiteSpace(site?.PartnerUrl) ? SiteUrl + "/partner" : site!.PartnerUrl,
             releases,
-            site is not null);
+            site is not null,
+            site?.Posters ?? []);
     }
 
     /// <summary>

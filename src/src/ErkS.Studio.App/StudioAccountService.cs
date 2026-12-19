@@ -3655,6 +3655,56 @@ internal sealed class StudioAccountService :
             '='));
     }
 
+    public async Task<StudioPosterRights> GetPosterRightsAsync(CancellationToken cancellationToken = default)
+    {
+        await EnsureFreshSessionAsync(cancellationToken).ConfigureAwait(true);
+        return await GetAuthorizedAsync<StudioPosterRights>("/api/studio/posters", cancellationToken).ConfigureAwait(true);
+    }
+
+    /// <summary>Puts a picture on everybody's home page; the server accepts it from the owner only.</summary>
+    public async Task<StudioPoster> PublishPosterAsync(
+        string imagePath,
+        byte[]? thumbnail,
+        string title,
+        string linkUrl,
+        CancellationToken cancellationToken = default)
+    {
+        string refusal = StudioPosterFile.Refusal(imagePath);
+        if (refusal.Length > 0)
+            throw new StudioAccountException(refusal);
+        await EnsureFreshSessionAsync(cancellationToken).ConfigureAwait(true);
+        StudioAccountSession session = Current ?? throw new StudioAccountException("Studio бүртгэлээр нэвтэрнэ үү.");
+        await using FileStream source = File.OpenRead(imagePath);
+        using var form = new MultipartFormDataContent();
+        var image = new StreamContent(source);
+        image.Headers.ContentType = new MediaTypeHeaderValue(StudioPosterFile.ContentType(imagePath));
+        form.Add(image, "image", "poster" + Path.GetExtension(imagePath).ToLowerInvariant());
+        if (thumbnail is not null)
+        {
+            var small = new ByteArrayContent(thumbnail);
+            small.Headers.ContentType = new MediaTypeHeaderValue("image/jpeg");
+            form.Add(small, "thumbnail", "thumbnail.jpg");
+        }
+        form.Add(new StringContent(title), "title");
+        form.Add(new StringContent(linkUrl), "linkUrl");
+        using HttpRequestMessage request = new(HttpMethod.Post, BuildUri(session.ServerUrl, "/api/studio/posters")) { Content = form };
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", session.AccessToken);
+        using HttpResponseMessage response = await httpClient.SendAsync(request, cancellationToken).ConfigureAwait(true);
+        return (await ReadResponseAsync<StudioPosterPublished>(response, cancellationToken).ConfigureAwait(true)).Poster;
+    }
+
+    public async Task DeletePosterAsync(string posterId, CancellationToken cancellationToken = default)
+    {
+        await EnsureFreshSessionAsync(cancellationToken).ConfigureAwait(true);
+        StudioAccountSession session = Current ?? throw new StudioAccountException("Studio бүртгэлээр нэвтэрнэ үү.");
+        using HttpRequestMessage request = new(
+            HttpMethod.Delete,
+            BuildUri(session.ServerUrl, "/api/studio/posters/" + Uri.EscapeDataString(posterId)));
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", session.AccessToken);
+        using HttpResponseMessage response = await httpClient.SendAsync(request, cancellationToken).ConfigureAwait(true);
+        await ReadNoContentResponseAsync(response, cancellationToken).ConfigureAwait(true);
+    }
+
     private async Task<TResponse> GetAuthorizedAsync<TResponse>(string path, CancellationToken cancellationToken)
     {
         StudioAccountSession session = Current ?? throw new StudioAccountException("Studio бүртгэлээр нэвтэрнэ үү.");
