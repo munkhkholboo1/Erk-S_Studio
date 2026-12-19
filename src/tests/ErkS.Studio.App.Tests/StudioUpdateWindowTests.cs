@@ -10,6 +10,7 @@ using ErkS.Sync.Core;
 namespace ErkS.Studio.App.Tests;
 
 /// <summary>The updater's window and the answer it keeps.</summary>
+[Collection("windows")] // real WPF windows, each on its own thread: one at a time
 public sealed class StudioUpdateWindowTests
 {
     [Fact]

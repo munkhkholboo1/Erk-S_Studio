@@ -1,5 +1,6 @@
 namespace ErkS.Studio.App.Tests;
 
+[Collection("windows")] // real WPF windows, each on its own thread: one at a time
 public sealed class AnimatedEmojiTests
 {
     [Fact]

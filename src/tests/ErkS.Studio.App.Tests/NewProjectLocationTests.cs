@@ -4,6 +4,7 @@ using System.Windows.Controls;
 namespace ErkS.Studio.App.Tests;
 
 /// <summary>Where a new project is kept is a person's own decision: nothing is chosen for them.</summary>
+[Collection("windows")] // real WPF windows, each on its own thread: one at a time
 public sealed class NewProjectLocationTests
 {
     [Fact]

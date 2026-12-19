@@ -7,6 +7,7 @@ using System.Windows.Media.Imaging;
 namespace ErkS.Studio.App.Tests;
 
 /// <summary>The owner's announcement on the home page, against a server of this test's own.</summary>
+[Collection("windows")] // real WPF windows, each on its own thread: one at a time
 public sealed class StudioPosterTests
 {
     [Fact]
@@ -72,39 +73,6 @@ public sealed class StudioPosterTests
         {
             File.Delete(path);
         }
-    }
-
-    [Fact]
-    public void THEPublishingWindowIsPictured()
-    {
-        // A real window off the screen, only when a person asked for the picture.
-        if (Environment.GetEnvironmentVariable("ERKS_STUDIO_RENDER_DIR") is not { Length: > 0 } folder)
-            return;
-        string picture = WritePicture(1000, 1414);
-        var thread = new Thread(() =>
-        {
-            var dialog = new StudioPosterDialog(null, (_, _, _, _, _) => Task.FromResult(new StudioPoster()))
-            {
-                WindowStartupLocation = System.Windows.WindowStartupLocation.Manual,
-                Left = -9000,
-                Top = -9000,
-                ShowActivated = false,
-            };
-            dialog.Show();
-            dialog.Choose(picture);
-            dialog.UpdateLayout();
-            var content = (System.Windows.FrameworkElement)dialog.Content;
-            var bitmap = new RenderTargetBitmap((int)content.ActualWidth + 36, (int)content.ActualHeight + 36, 96, 96, PixelFormats.Pbgra32);
-            bitmap.Render(content);
-            Directory.CreateDirectory(folder);
-            using (FileStream file = File.Create(Path.Combine(folder, "poster-dialog.png")))
-                new PngBitmapEncoder { Frames = { BitmapFrame.Create(bitmap) } }.Save(file);
-            dialog.Close();
-        });
-        thread.SetApartmentState(ApartmentState.STA);
-        thread.Start();
-        thread.Join();
-        File.Delete(picture);
     }
 
     private static StudioAccountService SignedIn(string server)

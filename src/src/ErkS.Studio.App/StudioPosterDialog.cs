@@ -43,6 +43,7 @@ internal sealed class StudioPosterDialog : Window
         form.Children.Add(StudioWidgets.CreateHint("Бүх хэрэглэгчийн Studio-гийн нүүр хуудсанд харагдана."));
         var place = new StackPanel();
         place.Children.Add(preview);
+        hint.Margin = new Thickness(0, 8, 0, 8);
         place.Children.Add(hint);
         choose.HorizontalAlignment = HorizontalAlignment.Left;
         place.Children.Add(choose);
