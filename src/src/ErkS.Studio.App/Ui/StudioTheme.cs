@@ -9,30 +9,46 @@ using System.Windows.Media.Imaging;
 namespace ErkS.Studio;
 
 /// <summary>
-/// Single source of truth for the Erk-S CityGen visual style.
+/// Single source of truth for the Erk-S Studio visual style.
 /// Every tool window gets its palette, fonts, spacing, and implicit
 /// control styles from here so all windows share one look.
 /// </summary>
 internal static class StudioTheme
 {
-    // Palette
-    public static Color WindowBackgroundColor { get; } = Color.FromRgb(18, 20, 23);
-    public static Color PanelColor { get; } = Color.FromRgb(24, 27, 32);
-    public static Color PanelAltColor { get; } = Color.FromRgb(32, 36, 42);
-    public static Color InputColor { get; } = Color.FromRgb(20, 23, 27);
-    public static Color BorderColor { get; } = Color.FromRgb(35, 39, 45);
-    public static Color BorderHoverColor { get; } = Color.FromRgb(55, 61, 70);
-    public static Color TextColor { get; } = Color.FromRgb(242, 244, 247);
-    public static Color MutedTextColor { get; } = Color.FromRgb(164, 171, 182);
-    public static Color FaintTextColor { get; } = Color.FromRgb(116, 124, 137);
-    public static Color AccentColor { get; } = Color.FromRgb(35, 135, 244);
-    public static Color AccentSoftColor { get; } = Color.FromRgb(169, 209, 255);
-    public static Color ButtonColor { get; } = Color.FromRgb(38, 43, 50);
-    public static Color ButtonDisabledColor { get; } = Color.FromRgb(30, 33, 38);
-    public static Color SuccessColor { get; } = Color.FromRgb(54, 162, 105);
-    public static Color WarningColor { get; } = Color.FromRgb(210, 155, 61);
-    public static Color DangerColor { get; } = Color.FromRgb(198, 75, 85);
+    // Palette: the dark tokens of the Erk-S UI system («Erk-S нэгдсэн UI систем», tokens.json).
+    // Grey carries the interface, orange is the brand and the one main action, blue is selection.
 
+    /// <summary>The brand's ink - the product's own surface: title bar, rail, splash.</summary>
+    public static Color BrandColor { get; } = Color.FromRgb(0x0B, 0x12, 0x20);
+    public static Color BrandAccentColor { get; } = Color.FromRgb(0xF0, 0x70, 0x30); // accent
+    public static Color PrimaryColor { get; } = Color.FromRgb(0xC2, 0x41, 0x0C); // accent-strong: white text 5.2:1
+    public static Color WindowBackgroundColor { get; } = Color.FromRgb(0x0D, 0x10, 0x16); // bg
+    public static Color PanelColor { get; } = Color.FromRgb(0x14, 0x18, 0x21); // surface
+    public static Color PanelAltColor { get; } = Color.FromRgb(0x1A, 0x1F, 0x2A); // surface-2
+    public static Color PanelRaisedColor { get; } = Color.FromRgb(0x22, 0x28, 0x34); // surface-3
+    public static Color InputColor { get; } = Color.FromRgb(0x0F, 0x13, 0x1A); // input
+    public static Color BorderColor { get; } = Color.FromRgb(0x26, 0x2C, 0x38); // line
+    public static Color BorderHoverColor { get; } = Color.FromRgb(0x5E, 0x67, 0x78); // line-strong
+    public static Color TextColor { get; } = Color.FromRgb(0xEC, 0xEF, 0xF4); // ink
+    public static Color MutedTextColor { get; } = Color.FromRgb(0xA8, 0xAF, 0xBC); // ink-2
+    public static Color FaintTextColor { get; } = Color.FromRgb(0x84, 0x8C, 0x9C); // ink-3
+    public static Color AccentColor { get; } = Color.FromRgb(0x5B, 0x8D, 0xEF); // select: focus, outlines, links
+    public static Color AccentFillColor { get; } = Color.FromRgb(0x25, 0x63, 0xEB); // select (light theme's): fills under white text, 5.2:1
+    public static Color AccentSoftColor { get; } = Color.FromRgb(0xA9, 0xC4, 0xF8); // a tint of select, for small text
+    public static Color SelectSoftColor { get; } = Color.FromRgb(0x1B, 0x2A, 0x45); // select-soft: the selected row
+    public static Color SelectStrongColor { get; } = Color.FromRgb(0x25, 0x3C, 0x68); // the selected row with the focus
+    public static Color ButtonColor { get; } = Color.FromRgb(0x22, 0x28, 0x34); // surface-3
+    public static Color ButtonDisabledColor { get; } = Color.FromRgb(0x1A, 0x1F, 0x2A);
+    public static Color SuccessColor { get; } = Color.FromRgb(0x3F, 0xB9, 0x7A);
+    public static Color WarningColor { get; } = Color.FromRgb(0xF2, 0xB3, 0x3D);
+    public static Color DangerColor { get; } = Color.FromRgb(198, 75, 85); // filled under white text, so deeper than the token
+
+    public static SolidColorBrush BrandBrush { get; } = Freeze(BrandColor);
+    public static SolidColorBrush PrimaryBrush { get; } = Freeze(PrimaryColor);
+    public static SolidColorBrush PanelRaisedBrush { get; } = Freeze(PanelRaisedColor);
+    public static SolidColorBrush AccentFillBrush { get; } = Freeze(AccentFillColor);
+    public static SolidColorBrush SelectSoftBrush { get; } = Freeze(SelectSoftColor);
+    public static SolidColorBrush SelectStrongBrush { get; } = Freeze(SelectStrongColor);
     public static SolidColorBrush WindowBackgroundBrush { get; } = Freeze(WindowBackgroundColor);
     public static SolidColorBrush PanelBrush { get; } = Freeze(PanelColor);
     public static SolidColorBrush PanelAltBrush { get; } = Freeze(PanelAltColor);
@@ -51,7 +67,8 @@ internal static class StudioTheme
     public static SolidColorBrush DangerBrush { get; } = Freeze(DangerColor);
 
     // Typography and metrics
-    public static FontFamily FontFamily { get; } = new("Segoe UI Variable Text");
+    /// <summary>Inter, shipped in Assets/Fonts (OFL); Segoe where the files are missing.</summary>
+    public static FontFamily FontFamily { get; } = LoadFontFamily();
     public const double FontSize = 13;
     public const double TitleFontSize = 22;
     public const double SectionFontSize = 13.5;
@@ -116,8 +133,8 @@ internal static class StudioTheme
                 return;
 
             int enabled = 1;
-            int caption = ToColorRef(WindowBackgroundColor);
-            int border = ToColorRef(WindowBackgroundColor);
+            int caption = ToColorRef(BrandColor);
+            int border = ToColorRef(BrandColor);
             int text = ToColorRef(TextColor);
             _ = DwmSetWindowAttribute(handle, DwmwaUseImmersiveDarkMode, ref enabled, sizeof(int));
             _ = DwmSetWindowAttribute(handle, DwmwaBorderColor, ref border, sizeof(int));
@@ -150,7 +167,7 @@ internal static class StudioTheme
     {
         try
         {
-            var iconPath = Path.Combine(AppContext.BaseDirectory, "Assets", "logo-erks.ico");
+            var iconPath = StudioWidgets.GetAssetPath("st.ico");
             return File.Exists(iconPath)
                 ? BitmapFrame.Create(new Uri(iconPath, UriKind.Absolute))
                 : null;
@@ -159,6 +176,18 @@ internal static class StudioTheme
         {
             return null;
         }
+    }
+
+    /// <summary>The panel colour at an opacity, for scrims and badges over pictures.</summary>
+    public static Color PanelWithAlpha(byte alpha) => Color.FromArgb(alpha, PanelColor.R, PanelColor.G, PanelColor.B);
+
+    private static FontFamily LoadFontFamily()
+    {
+        const string fallback = "Segoe UI Variable Text, Segoe UI";
+        string folder = Path.GetDirectoryName(StudioWidgets.GetAssetPath(Path.Combine("Fonts", "Inter-Regular.ttf")))!;
+        return Directory.Exists(folder)
+            ? new FontFamily(new Uri(folder + Path.DirectorySeparatorChar), "./#Inter, " + fallback)
+            : new FontFamily(fallback);
     }
 
     private static SolidColorBrush Freeze(Color color)
@@ -185,6 +214,8 @@ internal static class StudioTheme
             .Replace("@@Text@@", Hex(TextColor))
             .Replace("@@Muted@@", Hex(MutedTextColor))
             .Replace("@@AccentSoft@@", Hex(AccentSoftColor))
+            .Replace("@@AccentFill@@", Hex(AccentFillColor))
+            .Replace("@@BrandAccent@@", Hex(BrandAccentColor))
             .Replace("@@Accent@@", Hex(AccentColor))
             .Replace("@@Button@@", Hex(ButtonColor));
 
@@ -215,9 +246,9 @@ internal static class StudioTheme
                     Background="{TemplateBinding Background}"
                     BorderBrush="{TemplateBinding BorderBrush}"
                     BorderThickness="{TemplateBinding BorderThickness}"
-                    CornerRadius="5"
+                    CornerRadius="6"
                     SnapsToDevicePixels="True"/>
-            <Border x:Name="HoverOverlay" Background="#FFFFFF" Opacity="0" CornerRadius="5" IsHitTestVisible="False"/>
+            <Border x:Name="HoverOverlay" Background="#FFFFFF" Opacity="0" CornerRadius="6" IsHitTestVisible="False"/>
             <ContentPresenter Margin="{TemplateBinding Padding}"
                               HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
                               VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
@@ -260,9 +291,9 @@ internal static class StudioTheme
                     Background="{TemplateBinding Background}"
                     BorderBrush="{TemplateBinding BorderBrush}"
                     BorderThickness="{TemplateBinding BorderThickness}"
-                    CornerRadius="5"
+                    CornerRadius="6"
                     SnapsToDevicePixels="True"/>
-            <Border x:Name="HoverOverlay" Background="#FFFFFF" Opacity="0" CornerRadius="5" IsHitTestVisible="False"/>
+            <Border x:Name="HoverOverlay" Background="#FFFFFF" Opacity="0" CornerRadius="6" IsHitTestVisible="False"/>
             <ContentPresenter Margin="{TemplateBinding Padding}"
                               HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
                               VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
@@ -273,7 +304,7 @@ internal static class StudioTheme
               <Setter TargetName="HoverOverlay" Property="Opacity" Value="0.08"/>
             </Trigger>
             <Trigger Property="IsChecked" Value="True">
-              <Setter TargetName="Bd" Property="Background" Value="@@Accent@@"/>
+              <Setter TargetName="Bd" Property="Background" Value="@@AccentFill@@"/>
               <Setter TargetName="Bd" Property="BorderBrush" Value="@@Accent@@"/>
             </Trigger>
             <Trigger Property="IsEnabled" Value="False">
@@ -303,7 +334,7 @@ internal static class StudioTheme
                   Background="{TemplateBinding Background}"
                   BorderBrush="{TemplateBinding BorderBrush}"
                   BorderThickness="{TemplateBinding BorderThickness}"
-                  CornerRadius="5"
+                  CornerRadius="6"
                   SnapsToDevicePixels="True">
             <ScrollViewer x:Name="PART_ContentHost"
                           Margin="{TemplateBinding Padding}"
@@ -349,7 +380,7 @@ internal static class StudioTheme
                   Background="{TemplateBinding Background}"
                   BorderBrush="{TemplateBinding BorderBrush}"
                   BorderThickness="{TemplateBinding BorderThickness}"
-                  CornerRadius="5"
+                  CornerRadius="6"
                   SnapsToDevicePixels="True">
             <ScrollViewer x:Name="PART_ContentHost"
                           Margin="{TemplateBinding Padding}"
@@ -385,7 +416,7 @@ internal static class StudioTheme
                   Background="@@Input@@"
                   BorderBrush="@@Border@@"
                   BorderThickness="1"
-                  CornerRadius="5"
+                  CornerRadius="6"
                   SnapsToDevicePixels="True">
             <Path x:Name="Arrow"
                   HorizontalAlignment="Right"
@@ -465,7 +496,7 @@ internal static class StudioTheme
                       Background="@@Panel@@"
                       BorderBrush="@@Border@@"
                       BorderThickness="1"
-                      CornerRadius="5"
+                      CornerRadius="6"
                       Margin="0,2,0,0"
                       SnapsToDevicePixels="True">
                 <ScrollViewer SnapsToDevicePixels="True">
@@ -545,7 +576,7 @@ internal static class StudioTheme
           </StackPanel>
           <ControlTemplate.Triggers>
             <Trigger Property="IsChecked" Value="True">
-              <Setter TargetName="Box" Property="Background" Value="@@Accent@@"/>
+              <Setter TargetName="Box" Property="Background" Value="@@AccentFill@@"/>
               <Setter TargetName="Box" Property="BorderBrush" Value="@@Accent@@"/>
               <Setter TargetName="Check" Property="Visibility" Value="Visible"/>
             </Trigger>
@@ -619,7 +650,7 @@ internal static class StudioTheme
             <Border x:Name="AccentLine"
                     Height="2"
                     VerticalAlignment="Top"
-                    Background="@@Accent@@"
+                    Background="@@BrandAccent@@"
                     Opacity="0"/>
             <ContentPresenter ContentSource="Header"
                               Margin="{TemplateBinding Padding}"
@@ -725,7 +756,7 @@ internal static class StudioTheme
         <Setter Property="Background" Value="@@PanelAlt@@"/>
       </Trigger>
       <Trigger Property="IsSelected" Value="True">
-        <Setter Property="Background" Value="#302387F4"/>
+        <Setter Property="Background" Value="#305B8DEF"/>
       </Trigger>
       <Trigger Property="IsEnabled" Value="False">
         <Setter Property="Opacity" Value="0.5"/>
@@ -789,7 +820,7 @@ internal static class StudioTheme
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="{x:Type ListBoxItem}">
-          <Border x:Name="Bd" Background="Transparent" CornerRadius="5" Padding="{TemplateBinding Padding}" SnapsToDevicePixels="True">
+          <Border x:Name="Bd" Background="Transparent" CornerRadius="6" Padding="{TemplateBinding Padding}" SnapsToDevicePixels="True">
             <ContentPresenter/>
           </Border>
           <ControlTemplate.Triggers>
@@ -797,7 +828,7 @@ internal static class StudioTheme
               <Setter TargetName="Bd" Property="Background" Value="@@PanelAlt@@"/>
             </Trigger>
             <Trigger Property="IsSelected" Value="True">
-              <Setter TargetName="Bd" Property="Background" Value="#302387F4"/>
+              <Setter TargetName="Bd" Property="Background" Value="#305B8DEF"/>
             </Trigger>
             <Trigger Property="IsEnabled" Value="False">
               <Setter Property="Opacity" Value="0.5"/>

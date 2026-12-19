@@ -15,11 +15,11 @@ namespace ErkS.Studio;
 internal sealed partial class ShellView
 {
     private static readonly SolidColorBrush ProjectChatAccentBrush =
-        new(Color.FromRgb(53, 213, 208));
+        StudioTheme.PanelRaisedBrush;
     private static readonly SolidColorBrush ProjectChatAccentInkBrush =
-        new(Color.FromRgb(0, 22, 21));
+        StudioTheme.TextBrush;
     private static readonly SolidColorBrush ProjectChatAccentBorderBrush =
-        new(Color.FromArgb(82, 53, 213, 208));
+        StudioTheme.BorderHoverBrush;
     private const double ProjectChatRightOffset = 22;
     private const double ProjectChatBottomOffset = 34;
     private const double ProjectChatEditorBottomOffset = 104;
@@ -227,7 +227,7 @@ internal sealed partial class ShellView
         };
         content.Children.Add(new Image
         {
-            Source = SvgIconLoader.TryLoad(StudioWidgets.GetAssetPath("logo-erks.svg")),
+            Source = SvgIconLoader.TryLoad(StudioWidgets.GetAssetPath("st-mark-dark.svg")),
             Width = 20,
             Height = 20,
             Margin = new Thickness(0, 0, 8, 0),
@@ -264,7 +264,7 @@ internal sealed partial class ShellView
         });
         heading.Children.Add(projectChatProjectText);
         header.Children.Add(heading);
-        Button close = StudioWidgets.CreateGlyphButton("\uE711", "Чатыг хаах");
+        Button close = StudioWidgets.CreateActionIconButton(StudioIcons.Close, "Чатыг хаах");
         close.Margin = new Thickness(6, 0, 0, 0);
         close.Click += (_, _) => CloseProjectChatWidget();
         Grid.SetColumn(close, 1);
@@ -297,7 +297,7 @@ internal sealed partial class ShellView
         header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        Button back = StudioWidgets.CreateGlyphButton("\uE72B", "Гишүүдийн жагсаалт");
+        Button back = StudioWidgets.CreateActionIconButton(StudioIcons.MemberList, "Гишүүдийн жагсаалт");
         back.Margin = new Thickness(0, 0, 8, 0);
         back.Click += (_, _) => ShowProjectChatMemberList();
         header.Children.Add(back);
@@ -312,7 +312,7 @@ internal sealed partial class ShellView
         peer.Children.Add(projectChatPeerRoleText);
         Grid.SetColumn(peer, 2);
         header.Children.Add(peer);
-        Button close = StudioWidgets.CreateGlyphButton("\uE711", "Чатыг хаах");
+        Button close = StudioWidgets.CreateActionIconButton(StudioIcons.Close, "Чатыг хаах");
         close.Margin = new Thickness(0);
         close.Click += (_, _) => CloseProjectChatWidget();
         Grid.SetColumn(close, 3);
@@ -341,7 +341,7 @@ internal sealed partial class ShellView
         projectChatAttachmentRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         projectChatAttachmentRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         projectChatAttachmentRow.Children.Add(projectChatAttachmentText);
-        Button removeAttachment = StudioWidgets.CreateGlyphButton("\uE711", "Хавсралтыг арилгах");
+        Button removeAttachment = StudioWidgets.CreateActionIconButton(StudioIcons.Close, "Хавсралтыг арилгах");
         removeAttachment.Width = 28;
         removeAttachment.Height = 28;
         removeAttachment.Margin = new Thickness(6, 0, 0, 0);
@@ -360,7 +360,7 @@ internal sealed partial class ShellView
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
-        Button attach = StudioWidgets.CreateGlyphButton("\uE723", "Файл хавсаргах");
+        Button attach = StudioWidgets.CreateActionIconButton(StudioIcons.Attach, "Файл хавсаргах");
         attach.Width = 38;
         attach.Height = 38;
         attach.Margin = new Thickness(0);
@@ -900,7 +900,7 @@ internal sealed partial class ShellView
                 MinWidth = 22,
                 Height = 22,
                 Padding = new Thickness(5, 0, 5, 0),
-                Background = StudioTheme.AccentBrush,
+                Background = StudioTheme.AccentFillBrush,
                 CornerRadius = new CornerRadius(11),
                 VerticalAlignment = VerticalAlignment.Center,
                 Child = new TextBlock
@@ -941,8 +941,8 @@ internal sealed partial class ShellView
             body.Children.Add(BuildProjectChatMessageBody(message.Body));
         if (!string.IsNullOrWhiteSpace(message.AttachmentFileName))
         {
-            Button attachment = StudioWidgets.CreateGlyphTextButton(
-                "\uE8A5",
+            Button attachment = StudioWidgets.CreateActionButton(
+                StudioIcons.SaveAttachment,
                 message.AttachmentFileName,
                 message.AttachmentExpired ? "Хавсралтын хугацаа дууссан" : "Хавсралтыг хадгалах");
             attachment.IsEnabled = !message.AttachmentExpired;
@@ -962,7 +962,7 @@ internal sealed partial class ShellView
                 17);
             reactionButton.Margin = new Thickness(0, 0, 5, 0);
             reactionButton.Background = reaction.ReactedByMe
-                ? StudioTheme.AccentBrush
+                ? StudioTheme.AccentFillBrush
                 : StudioTheme.ButtonBrush;
             string reactionValue = reaction.Reaction;
             reactionButton.Click += async (_, _) => await ReactToProjectChatMessageAsync(
@@ -1001,7 +1001,7 @@ internal sealed partial class ShellView
         var bubble = new Border
         {
             Background = message.IsMine
-                ? new SolidColorBrush(Color.FromRgb(20, 66, 61))
+                ? StudioTheme.SelectSoftBrush
                 : StudioTheme.PanelAltBrush,
             CornerRadius = new CornerRadius(8),
             Padding = new Thickness(12, 9, 12, 8),

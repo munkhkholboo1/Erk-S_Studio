@@ -58,11 +58,11 @@ internal sealed partial class ShellView
     private readonly TextBlock sourceDetailsText = new() { TextWrapping = TextWrapping.Wrap };
     private readonly TextBlock sourceWorkflowText = new() { TextWrapping = TextWrapping.Wrap };
     private readonly Button openNativeSourceButton = StudioWidgets.CreateIconTextButton(
-        "icon-sources.svg",
+        StudioIcons.OpenSource,
         "Эх файл нээх",
         "RVT/DWG эх файлыг өөрийн мэргэжлийн программ дээр нээнэ.");
     private readonly Button openSourceFolderButton = StudioWidgets.CreateIconTextButton(
-        "icon-sources.svg",
+        StudioIcons.OpenFolder,
         "Хавтас нээх");
     private readonly Button relinkNativeSourceButton = StudioWidgets.CreateButton("Эх файлыг солих");
     private readonly Button bindCloudSourceButton = StudioWidgets.CreateButton("Cloud source холбох");
@@ -117,7 +117,7 @@ internal sealed partial class ShellView
     private readonly Button albumPdfApplyFormatButton =
         StudioWidgets.CreateButton("Формат хэрэглэх");
     private readonly Button albumSheetCommentButton =
-        StudioWidgets.CreateGlyphTextButton("", "Хуудасны коммент");
+        StudioWidgets.CreateActionButton(StudioIcons.Chat, "Хуудасны коммент");
     private readonly Button albumPdfEditPageButton =
         StudioWidgets.CreatePrimaryButton("PDF хэсэг засах");
     private readonly StackPanel albumPdfFormatPanel = new();
@@ -292,17 +292,16 @@ internal sealed partial class ShellView
     {
         var ribbon = CreateRibbon();
         var sourceGroup = CreateRibbonGroup("SOURCE");
-        var addSource = StudioWidgets.CreateIconTextButton("icon-sources.svg", "Эх үүсвэр нэмэх");
-        addSource.Background = StudioTheme.AccentBrush;
-        addSource.BorderBrush = StudioTheme.AccentBrush;
+        var addSource = StudioWidgets.CreateIconTextButton(StudioIcons.Sources, "Эх үүсвэр нэмэх");
+        StudioWidgets.MakePrimary(addSource);
         addSource.Click += (_, _) => AddDesignSourceFromDialog();
-        var addVisualizationSource = StudioWidgets.CreateGlyphTextButton(
-            "\uEB9F",
+        var addVisualizationSource = StudioWidgets.CreateActionButton(
+            StudioIcons.View,
             "Харагдах байдал",
             "Одоогийн төсөлд зурагт харагдах байдлын эх үүсвэр үүсгэх");
         addVisualizationSource.Click += (_, _) => ConfigureVisualizationSourceForCurrentProject();
-        var configureBuildings = StudioWidgets.CreateGlyphTextButton(
-            "\uE8A9",
+        var configureBuildings = StudioWidgets.CreateActionButton(
+            StudioIcons.BuildingGroup,
             "Барилгын бүлэг",
             "Олон Revit/AutoCAD эх үүсвэрийн хуудсыг нэг барилгын иж бүрдэлд оноох");
         configureBuildings.Click += (_, _) => ConfigureProjectBuildingGroups();
@@ -2354,8 +2353,8 @@ internal sealed partial class ShellView
             VerticalAlignment = VerticalAlignment.Center,
         });
 
-        ConfigureAlbumViewToggle(albumListViewToggle, "\uE8FD", "Жагсаалтаар харах");
-        ConfigureAlbumViewToggle(albumThumbnailViewToggle, "\uE80A", "Thumbnail-аар харах");
+        ConfigureAlbumViewToggle(albumListViewToggle, StudioIcons.ListView, "Жагсаалтаар харах");
+        ConfigureAlbumViewToggle(albumThumbnailViewToggle, StudioIcons.ThumbnailView, "Thumbnail-аар харах");
         albumListViewToggle.IsChecked = true;
         albumThumbnailViewToggle.IsChecked = false;
         albumListViewToggle.Click += (_, _) => SetAlbumPageViewMode(thumbnailMode: false);
@@ -2373,21 +2372,15 @@ internal sealed partial class ShellView
         return BuildPane(header, albumPagesWorkspaceList, new Thickness(0, 0, 1, 0));
     }
 
-    private static void ConfigureAlbumViewToggle(ToggleButton button, string glyph, string tooltip)
+    private static void ConfigureAlbumViewToggle(ToggleButton button, string icon, string tooltip)
     {
         button.ToolTip = tooltip;
         button.Width = 30;
         button.Height = 25;
         button.Padding = new Thickness(0);
         button.Margin = new Thickness(3, 0, 0, 0);
-        button.Content = new TextBlock
-        {
-            Text = glyph,
-            FontFamily = new FontFamily("Segoe MDL2 Assets"),
-            FontSize = 14,
-            HorizontalAlignment = HorizontalAlignment.Center,
-            VerticalAlignment = VerticalAlignment.Center,
-        };
+        StudioIcon.SetMonochrome(button, true);
+        button.Content = new StudioIcon(icon, 16);
     }
 
     private void SetAlbumPageViewMode(bool thumbnailMode)
@@ -2609,7 +2602,7 @@ internal sealed partial class ShellView
             }
         };
         documentGroup.Children.Add(albumTitleBox);
-        var save = StudioWidgets.CreateIconTextButton("icon-project.svg", "Хадгалах");
+        var save = StudioWidgets.CreateIconTextButton(StudioIcons.Save, "Хадгалах");
         save.Click += (_, _) => SaveProject();
 
         // 🔴 THREE COMMANDS LEFT THIS ROW, and none of them became a smaller
@@ -2626,33 +2619,33 @@ internal sealed partial class ShellView
         // action, not to bring a button back.
 
         var editVisualizations = StudioWidgets.CreateIconTextButton(
-            "icon-sources.svg",
+            StudioIcons.View,
             "Харагдах байдал",
             "Альбумын хуудсан дээрх зургуудыг сонгож идэвхгүй болгох эсвэл буцаан оруулах");
         editVisualizations.Click += (_, _) => EditVisualizationAlbumPages();
         var editSiteContext = StudioWidgets.CreateIconTextButton(
-            "icon-project.svg",
+            StudioIcons.LocationMap,
             "Байршлын зураг",
             "Байршлын схем болон орчны тоймын хамрах хүрээг тохируулна");
         editSiteContextButton = editSiteContext;
         RefreshSiteContextEditUi();
         editSiteContext.Click += (_, _) => EditSiteContextMaps();
         var elevationInformation = StudioWidgets.CreateIconTextButton(
-            "icon-project.svg",
+            StudioIcons.TopInfo,
             "Дээд мэдээлэл");
         elevationInformation.ToolTip =
             "Сонгосон Нүүр тал эсвэл Ерөнхий төлөвлөгөөний 55 мм дээд бүсийн тайлбарыг засна. " +
             "БАТЛАВ болон ХЯНАВ нь баталгаажуулалтын мэдээллээс уншигдана.";
         elevationInformation.Click += (_, _) => EditSelectedElevationSheetInformation();
         var frontMatter = StudioWidgets.CreateIconTextButton(
-            "icon-project.svg",
+            StudioIcons.GeneralPartInfo,
             "ЕХ мэдээлэл");
         frontMatter.ToolTip =
             "Ажлын зургийн 01 «ЕРӨНХИЙ ХЭСЭГ» хуудсанд хэвлэгдэх тайлбар бичиг, " +
             "иж бүрдлийн жагсаалт, техник эдийн засгийн үзүүлэлтийг засна.";
         frontMatter.Click += (_, _) => EditWorkingDrawingFrontMatter();
         var frontMatterLayout = StudioWidgets.CreateIconTextButton(
-            "icon-project.svg",
+            StudioIcons.GeneralPartLayout,
             "ЕХ байрлал");
         frontMatterLayout.ToolTip =
             "01 «ЕРӨНХИЙ ХЭСЭГ» хуудсан дээр зургийн жагсаалт, тайлбар бичиг, иж бүрдэл, ТЭЗҮ-г " +
@@ -6162,17 +6155,17 @@ internal sealed partial class ShellView
         public string CategoryLabel => DesignSourceCategories.Label(Category);
 
         /// <summary>
-        /// Segoe MDL2, the same face the rest of the shell uses for icons.
+        /// From the icon pack, like every icon of the shell.
         /// </summary>
-        public string CategoryGlyph => Category switch
+        public string CategoryIcon => Category switch
         {
-            DesignSourceCategory.Revit => "",
-            DesignSourceCategory.AutoCad => "",
-            DesignSourceCategory.Visualization => "",
-            DesignSourceCategory.CityGen => "",
-            DesignSourceCategory.Pdf => "",
-            DesignSourceCategory.Cloud => "",
-            _ => "",
+            DesignSourceCategory.Revit => StudioIcons.BuildingGroup,
+            DesignSourceCategory.AutoCad => StudioIcons.GeneralPartLayout,
+            DesignSourceCategory.Visualization => StudioIcons.View,
+            DesignSourceCategory.CityGen => StudioIcons.LocationMap,
+            DesignSourceCategory.Pdf => StudioIcons.Records,
+            DesignSourceCategory.Cloud => StudioIcons.CloudSync,
+            _ => StudioIcons.OpenFolder,
         };
 
         /// <summary>

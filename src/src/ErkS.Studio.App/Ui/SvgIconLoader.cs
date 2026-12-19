@@ -1,218 +1,185 @@
+using System.Collections.Concurrent;
 using System.Globalization;
 using System.IO;
 using System.Windows;
 using System.Windows.Media;
-using System.Windows.Media.Imaging;
 using System.Xml.Linq;
 
 namespace ErkS.Studio;
 
+/// <summary>One shape of an SVG asset. A null brush means «the colour of the text around it» (currentColor).</summary>
+internal sealed record SvgShape(Geometry Geometry, bool Filled, Brush? Fill, bool Stroked, Brush? Stroke, double StrokeWidth, bool Accent);
+
+internal sealed record SvgDocument(Rect ViewBox, IReadOnlyList<SvgShape> Shapes);
+
+/// <summary>
+/// Reads the SVG the brand kit and the icon pack are made of: paths and circles, filled or stroked,
+/// with group transforms. Drawn as vectors, so the same file is sharp at 14 px and on a 4K screen.
+/// Compiled into the host as well (title bar), which may not depend on the app module.
+/// </summary>
 internal static class SvgIconLoader
 {
-    private static readonly XNamespace SvgNamespace = "http://www.w3.org/2000/svg";
+    private static readonly ConcurrentDictionary<string, SvgDocument?> Documents = new(StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>The file as a picture in its own colours; null when it is missing or cannot be read.</summary>
     public static ImageSource? TryLoad(string? svgPath)
     {
-        if (string.IsNullOrWhiteSpace(svgPath) || !File.Exists(svgPath))
-        {
+        SvgDocument? document = TryRead(svgPath);
+        if (document is null)
             return null;
-        }
 
-        try
+        var group = new DrawingGroup();
+        // The view box itself, so the picture keeps the margins the file was drawn with.
+        group.Children.Add(new GeometryDrawing(Brushes.Transparent, null, new RectangleGeometry(document.ViewBox)));
+        foreach (SvgShape shape in document.Shapes)
+            group.Children.Add(new GeometryDrawing(shape.Filled ? shape.Fill ?? Brushes.White : null, PenOf(shape, Brushes.White), shape.Geometry));
+        var image = new DrawingImage(group);
+        image.Freeze();
+        return image;
+    }
+
+    public static SvgDocument? TryRead(string? svgPath)
+    {
+        if (string.IsNullOrWhiteSpace(svgPath))
+            return null;
+        return Documents.GetOrAdd(svgPath, static path =>
         {
-            var document = XDocument.Load(svgPath);
-            var root = document.Root;
-            if (root is null)
+            try
+            {
+                return File.Exists(path) ? Read(XDocument.Load(path)) : null;
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or System.Xml.XmlException or FormatException)
             {
                 return null;
             }
-
-            var viewBox = ReadViewBox(root);
-            var group = new DrawingGroup();
-
-            AddDrawings(root, group, Brushes.White);
-            return RenderIcon(group, viewBox ?? group.Bounds);
-        }
-        catch
-        {
-            return CreateFallbackIcon();
-        }
+        });
     }
 
-    private static ImageSource RenderIcon(DrawingGroup logoDrawing, Rect sourceBounds)
+    public static Pen? PenOf(SvgShape shape, Brush current)
     {
-        const int size = 32;
-        const double padding = 2;
-
-        var visual = new DrawingVisual();
-        using (var context = visual.RenderOpen())
+        if (!shape.Stroked)
+            return null;
+        var pen = new Pen(shape.Stroke ?? current, shape.StrokeWidth)
         {
-            var target = new Rect(padding, padding, size - (padding * 2), size - (padding * 2));
-            var scale = Math.Min(target.Width / sourceBounds.Width, target.Height / sourceBounds.Height);
-            var offsetX = target.X + ((target.Width - (sourceBounds.Width * scale)) / 2);
-            var offsetY = target.Y + ((target.Height - (sourceBounds.Height * scale)) / 2);
-
-            context.PushTransform(new TranslateTransform(offsetX, offsetY));
-            context.PushTransform(new ScaleTransform(scale, scale));
-            context.PushTransform(new TranslateTransform(-sourceBounds.X, -sourceBounds.Y));
-            context.DrawDrawing(logoDrawing);
-            context.Pop();
-            context.Pop();
-            context.Pop();
-        }
-
-        var bitmap = new RenderTargetBitmap(size, size, 96, 96, PixelFormats.Pbgra32);
-        bitmap.Render(visual);
-        bitmap.Freeze();
-        return bitmap;
+            StartLineCap = PenLineCap.Round,
+            EndLineCap = PenLineCap.Round,
+            LineJoin = PenLineJoin.Round,
+        };
+        if (pen.CanFreeze)
+            pen.Freeze();
+        return pen;
     }
 
-    private static ImageSource CreateFallbackIcon()
+    private static SvgDocument? Read(XDocument document)
     {
-        const int size = 32;
-        var visual = new DrawingVisual();
-        using (var context = visual.RenderOpen())
-        {
-            var text = new FormattedText(
-                "S",
-                CultureInfo.InvariantCulture,
-                FlowDirection.LeftToRight,
-                new Typeface("Segoe UI Semibold"),
-                24,
-                Brushes.White,
-                1);
-
-            context.DrawText(text, new Point((size - text.Width) / 2, (size - text.Height) / 2));
-        }
-
-        var bitmap = new RenderTargetBitmap(size, size, 96, 96, PixelFormats.Pbgra32);
-        bitmap.Render(visual);
-        bitmap.Freeze();
-        return bitmap;
+        if (document.Root is not { } root)
+            return null;
+        var shapes = new List<SvgShape>();
+        AddShapes(root, new Style("", "", 1), Matrix.Identity, shapes);
+        Rect viewBox = ReadViewBox(root) ?? shapes.Aggregate(Rect.Empty, (bounds, shape) => Rect.Union(bounds, shape.Geometry.Bounds));
+        return shapes.Count == 0 || viewBox.IsEmpty ? null : new SvgDocument(viewBox, shapes);
     }
 
-    private static void AddDrawings(XElement element, DrawingGroup group, Brush inheritedBrush)
-    {
-        var brush = ReadFillBrush(element) ?? inheritedBrush;
+    private readonly record struct Style(string Fill, string Stroke, double StrokeWidth);
 
-        foreach (var child in element.Elements())
+    private static void AddShapes(XElement element, Style inherited, Matrix outer, List<SvgShape> shapes)
+    {
+        var style = new Style(
+            ((string?)element.Attribute("fill"))?.Trim() ?? inherited.Fill,
+            ((string?)element.Attribute("stroke"))?.Trim() ?? inherited.Stroke,
+            ReadDouble(element, "stroke-width") ?? inherited.StrokeWidth);
+        Matrix matrix = ReadTransform((string?)element.Attribute("transform"));
+        matrix.Append(outer);
+
+        Geometry? geometry = element.Name.LocalName switch
         {
-            if (child.Name == SvgNamespace + "path")
+            "path" => ReadPath(element),
+            "circle" => ReadCircle(element),
+            _ => null,
+        };
+        if (geometry is not null)
+        {
+            if (!matrix.IsIdentity)
             {
-                AddPath(child, group, brush);
-                continue;
+                geometry = geometry.Clone();
+                geometry.Transform = new MatrixTransform(matrix);
             }
-
-            if (child.Name == SvgNamespace + "circle")
-            {
-                AddCircle(child, group, brush);
-                continue;
-            }
-
-            AddDrawings(child, group, brush);
+            geometry.Freeze();
+            // SVG's own defaults: an unstated fill paints, an unstated stroke does not.
+            bool filled = !IsNone(style.Fill);
+            bool stroked = style.Stroke.Length > 0 && !IsNone(style.Stroke);
+            double scale = Math.Sqrt(Math.Abs(matrix.Determinant));
+            shapes.Add(new SvgShape(geometry, filled, ReadBrush(style.Fill), stroked, ReadBrush(style.Stroke), style.StrokeWidth * scale,
+                string.Equals((string?)element.Attribute("class"), "accent", StringComparison.Ordinal)));
         }
+
+        foreach (XElement child in element.Elements())
+            AddShapes(child, style, matrix, shapes);
     }
 
-    private static void AddPath(XElement element, DrawingGroup group, Brush brush)
+    private static Geometry? ReadPath(XElement element)
     {
-        var data = (string?)element.Attribute("d");
+        string? data = (string?)element.Attribute("d");
         if (string.IsNullOrWhiteSpace(data))
-        {
-            return;
-        }
-
-        var geometry = Geometry.Parse(data);
-        if (geometry.CanFreeze)
-        {
-            geometry.Freeze();
-        }
-
-        group.Children.Add(new GeometryDrawing(brush, null, geometry));
-    }
-
-    private static void AddCircle(XElement element, DrawingGroup group, Brush brush)
-    {
-        var centerX = ReadDouble(element, "cx");
-        var centerY = ReadDouble(element, "cy");
-        var radius = ReadDouble(element, "r");
-        if (!centerX.HasValue || !centerY.HasValue || !radius.HasValue)
-        {
-            return;
-        }
-
-        var geometry = new EllipseGeometry(
-            new Point(centerX.Value, centerY.Value),
-            radius.Value,
-            radius.Value);
-
-        if (geometry.CanFreeze)
-        {
-            geometry.Freeze();
-        }
-
-        group.Children.Add(new GeometryDrawing(brush, null, geometry));
-    }
-
-    private static Rect? ReadViewBox(XElement root)
-    {
-        var raw = ((string?)root.Attribute("viewBox"))?.Trim();
-        if (string.IsNullOrWhiteSpace(raw))
-        {
             return null;
-        }
+        // F1 = nonzero, SVG's default; WPF's own default is even-odd.
+        bool evenOdd = string.Equals((string?)element.Attribute("fill-rule"), "evenodd", StringComparison.OrdinalIgnoreCase);
+        return Geometry.Parse((evenOdd ? "F0 " : "F1 ") + data);
+    }
 
-        var parts = raw
-            .Split([' ', ','], StringSplitOptions.RemoveEmptyEntries)
-            .Select(part => double.TryParse(part, NumberStyles.Float, CultureInfo.InvariantCulture, out var value)
-                ? value
-                : double.NaN)
-            .ToArray();
-
-        return parts.Length == 4 && parts.All(value => !double.IsNaN(value))
-            ? new Rect(parts[0], parts[1], parts[2], parts[3])
+    private static Geometry? ReadCircle(XElement element) =>
+        ReadDouble(element, "r") is { } radius
+            ? new EllipseGeometry(new Point(ReadDouble(element, "cx") ?? 0, ReadDouble(element, "cy") ?? 0), radius, radius)
             : null;
+
+    private static bool IsNone(string value) => string.Equals(value, "none", StringComparison.OrdinalIgnoreCase);
+
+    private static Brush? ReadBrush(string value)
+    {
+        if (value.Length == 0 || IsNone(value) || string.Equals(value, "currentColor", StringComparison.OrdinalIgnoreCase))
+            return null;
+        var brush = new SolidColorBrush((Color)ColorConverter.ConvertFromString(value));
+        brush.Freeze();
+        return brush;
     }
 
-    private static Brush? ReadFillBrush(XElement element)
+    /// <summary>translate and scale, applied the way SVG does: the last one written is the first to act.</summary>
+    private static Matrix ReadTransform(string? value)
     {
-        var fill = ((string?)element.Attribute("fill"))?.Trim();
-        if (string.Equals(fill, "none", StringComparison.OrdinalIgnoreCase))
+        Matrix matrix = Matrix.Identity;
+        foreach (string part in (value ?? "").Split(')', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
         {
-            return Brushes.Transparent;
-        }
-
-        if (string.IsNullOrWhiteSpace(fill) || string.Equals(fill, "currentColor", StringComparison.OrdinalIgnoreCase))
-        {
-            return null;
-        }
-
-        try
-        {
-            var converted = ColorConverter.ConvertFromString(fill);
-            if (converted is not Color color)
+            int open = part.IndexOf('(');
+            if (open < 0)
+                throw new FormatException("SVG transform: " + value);
+            double[] numbers = Numbers(part[(open + 1)..]);
+            switch (part[..open].Trim(' ', ','))
             {
-                return null;
+                case "translate":
+                    matrix.TranslatePrepend(numbers[0], numbers.Length > 1 ? numbers[1] : 0);
+                    break;
+                case "scale":
+                    matrix.ScalePrepend(numbers[0], numbers.Length > 1 ? numbers[1] : numbers[0]);
+                    break;
+                default:
+                    throw new FormatException("SVG transform: " + value);
             }
-
-            var brush = new SolidColorBrush(color);
-            if (brush.CanFreeze)
-            {
-                brush.Freeze();
-            }
-
-            return brush;
         }
-        catch
-        {
-            return null;
-        }
+        return matrix;
     }
 
-    private static double? ReadDouble(XElement element, string attributeName)
-    {
-        var raw = (string?)element.Attribute(attributeName);
-        return double.TryParse(raw, NumberStyles.Float, CultureInfo.InvariantCulture, out var value)
+    private static double[] Numbers(string value) => value
+        .Split([' ', ','], StringSplitOptions.RemoveEmptyEntries)
+        .Select(part => double.Parse(part, NumberStyles.Float, CultureInfo.InvariantCulture))
+        .ToArray();
+
+    private static Rect? ReadViewBox(XElement root) =>
+        (string?)root.Attribute("viewBox") is { } raw && Numbers(raw) is { Length: 4 } box
+            ? new Rect(box[0], box[1], box[2], box[3])
+            : null;
+
+    private static double? ReadDouble(XElement element, string attributeName) =>
+        double.TryParse((string?)element.Attribute(attributeName), NumberStyles.Float, CultureInfo.InvariantCulture, out double value)
             ? value
             : null;
-    }
 }

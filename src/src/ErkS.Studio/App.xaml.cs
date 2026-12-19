@@ -48,9 +48,16 @@ public partial class App : Application
         }
 
         StudioExitLog.Watch(this);
+        StudioSplash.Show();
 
         var window = new StudioHostWindow();
         MainWindow = window;
+        StudioSplash.Report(0.9);
+        window.ContentRendered += (_, _) =>
+        {
+            StudioSplash.Close();
+            StudioShortcutIcons.RefreshInBackground();
+        };
         window.Show();
     }
 

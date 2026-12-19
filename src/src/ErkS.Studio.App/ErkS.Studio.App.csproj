@@ -45,7 +45,8 @@
     <Content Include="Assets\*.png" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="Assets\*.html" CopyToOutputDirectory="PreserveNewest" />
     <EmbeddedResource Include="Assets\site-context-map.html" />
-    <Content Include="..\ErkS.Studio\Assets\logo-erks.ico" Link="Assets\logo-erks.ico" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Assets\Fonts\*" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="..\ErkS.Studio\Assets\st.ico" Link="Assets\st.ico" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <!-- DevMod: every build refreshes the folder the running host reloads from. -->

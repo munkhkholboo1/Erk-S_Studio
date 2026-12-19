@@ -17,8 +17,8 @@ internal sealed partial class ShellView
         HorizontalAlignment = HorizontalAlignment.Left,
         DisplayMemberPath = nameof(ProjectArchitectOption.Label),
     };
-    private readonly Button assignProjectArchitectButton = StudioWidgets.CreateGlyphTextButton(
-        "\uE73E",
+    private readonly Button assignProjectArchitectButton = StudioWidgets.CreateActionButton(
+        StudioIcons.Confirm,
         "Баталгаажуулах",
         "Сонгосон бүртгэлтэй оролцогчийн архитекторын томилгоо ба profile нэрийг баталгаажуулах",
         primary: true);
@@ -28,23 +28,23 @@ internal sealed partial class ShellView
         Foreground = StudioTheme.MutedTextBrush,
     };
     private bool assigningProjectArchitect;
-    private readonly Button notificationsButton = StudioWidgets.CreateGlyphTextButton(
-        "\uE7F4",
+    private readonly Button notificationsButton = StudioWidgets.CreateActionButton(
+        StudioIcons.Notification,
         "Мэдэгдэл",
         "Багийн урилга болон төсөл үүсгэх эрх");
-    private readonly Button inviteTeamMemberButton = StudioWidgets.CreateGlyphTextButton(
-        "\uE710",
+    private readonly Button inviteTeamMemberButton = StudioWidgets.CreateActionButton(
+        StudioIcons.Add,
         "Гишүүн урих",
         "Бүртгэлтэй хэрэглэгчид багийн урилга илгээх",
         primary: true);
-    private readonly Button editTeamMemberRolesButton = StudioWidgets.CreateGlyphTextButton(
-        "\uE70F",
+    private readonly Button editTeamMemberRolesButton = StudioWidgets.CreateActionButton(
+        StudioIcons.Edit,
         "Үүрэг засах",
         "Сонгосон багийн гишүүний төслийн role-уудыг өөрчлөх");
     private readonly Button removeTeamMemberButton = StudioWidgets.CreateButton("Багаас хасах");
     private readonly Button leaveProjectButton = StudioWidgets.CreateButton("Төслөөс гарах хүсэлт");
-    private readonly Button projectLifecycleButton = StudioWidgets.CreateGlyphTextButton(
-        "\uE74D",
+    private readonly Button projectLifecycleButton = StudioWidgets.CreateActionButton(
+        StudioIcons.ProjectActions,
         "Төслийн үйлдэл",
         "Сонгосон төслийг устгах эсвэл гарах хүсэлт илгээх");
     private StudioProjectMembershipInvitationListResponse notificationInvitations = new();

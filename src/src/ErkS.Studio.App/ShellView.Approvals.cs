@@ -17,24 +17,24 @@ internal sealed partial class ShellView
     private readonly List<ApprovalEditorRow> reviewedByEditorRows = [];
     private readonly StackPanel sectionConsentRowsPanel = new();
     private readonly List<ApprovalEditorRow> sectionConsentEditorRows = [];
-    private readonly Button addSectionConsentButton = StudioWidgets.CreateGlyphTextButton(
-        "\uE710",
+    private readonly Button addSectionConsentButton = StudioWidgets.CreateActionButton(
+        StudioIcons.Add,
         "Бүлгийн инженер нэмэх",
         "Ажлын зургийн ЗӨВШӨӨРӨЛЦСӨН хүснэгтэд мөр нэмэх");
-    private readonly Button addApprovedByButton = StudioWidgets.CreateGlyphTextButton(
-        "\uE710",
+    private readonly Button addApprovedByButton = StudioWidgets.CreateActionButton(
+        StudioIcons.Add,
         "Батлах албан тушаалтан нэмэх",
         "БАТЛАВ хэсэгт мөр нэмэх");
-    private readonly Button addEndorsedByButton = StudioWidgets.CreateGlyphTextButton(
-        "\uE710",
+    private readonly Button addEndorsedByButton = StudioWidgets.CreateActionButton(
+        StudioIcons.Add,
         "Зөвшөөрөлцөх албан тушаалтан нэмэх",
         "ЗӨВШӨӨРӨЛЦСӨН хэсэгт мөр нэмэх");
-    private readonly Button addConcurredByButton = StudioWidgets.CreateGlyphTextButton(
-        "\uE710",
+    private readonly Button addConcurredByButton = StudioWidgets.CreateActionButton(
+        StudioIcons.Add,
         "Зөвшилцөх байгууллага нэмэх",
         "ЗӨВШИЛЦСӨН хэсэгт мөр нэмэх");
-    private readonly Button addReviewedByButton = StudioWidgets.CreateGlyphTextButton(
-        "\uE710",
+    private readonly Button addReviewedByButton = StudioWidgets.CreateActionButton(
+        StudioIcons.Add,
         "Хянах албан тушаалтан нэмэх",
         "ХЯНАСАН хэсэгт мөр нэмэх (хамгийн ихдээ хоёр)");
     /// <summary>
@@ -508,9 +508,9 @@ internal sealed partial class ShellView
             Orientation = Orientation.Horizontal,
             HorizontalAlignment = HorizontalAlignment.Right,
         };
-        var up = StudioWidgets.CreateGlyphButton("\uE74A", "Дээш зөөх");
-        var down = StudioWidgets.CreateGlyphButton("\uE74B", "Доош зөөх");
-        var remove = StudioWidgets.CreateGlyphButton("\uE74D", "Мөр хасах");
+        var up = StudioWidgets.CreateActionIconButton(StudioIcons.MoveUp, "Дээш зөөх");
+        var down = StudioWidgets.CreateActionIconButton(StudioIcons.MoveDown, "Доош зөөх");
+        var remove = StudioWidgets.CreateActionIconButton(StudioIcons.Remove, "Мөр хасах");
         actions.Children.Add(up);
         actions.Children.Add(down);
         actions.Children.Add(remove);

@@ -29,32 +29,32 @@ internal sealed partial class ShellView
         TextWrapping = TextWrapping.Wrap,
         Margin = new Thickness(0, 8, 0, 0),
     };
-    private readonly Button portfolioAddImageButton = StudioWidgets.CreateGlyphTextButton(
-        "",
+    private readonly Button portfolioAddImageButton = StudioWidgets.CreateActionButton(
+        StudioIcons.View,
         "Төслийн зураг",
         "Төсөлд бүртгэлтэй визуал зургуудаас сонгож нэмэх");
-    private readonly Button portfolioAddFileButton = StudioWidgets.CreateGlyphTextButton(
-        "",
+    private readonly Button portfolioAddFileButton = StudioWidgets.CreateActionButton(
+        StudioIcons.AddFile,
         "Файл нэмэх",
         "Зураг эсвэл PDF файлыг портфолиод шууд нэмэх");
-    private readonly Button portfolioAddAlbumPageButton = StudioWidgets.CreateGlyphTextButton(
-        "",
+    private readonly Button portfolioAddAlbumPageButton = StudioWidgets.CreateActionButton(
+        StudioIcons.Album,
         "Альбомын хуудас",
         "Төслийн альбомын хуудсуудаас сонгож нэмэх");
-    private readonly Button portfolioMoveUpButton = StudioWidgets.CreateGlyphTextButton(
-        "",
+    private readonly Button portfolioMoveUpButton = StudioWidgets.CreateActionButton(
+        StudioIcons.MoveUp,
         "Дээш",
         "Сонгосон хуудсыг нэг дээш зөөх");
-    private readonly Button portfolioMoveDownButton = StudioWidgets.CreateGlyphTextButton(
-        "",
+    private readonly Button portfolioMoveDownButton = StudioWidgets.CreateActionButton(
+        StudioIcons.MoveDown,
         "Доош",
         "Сонгосон хуудсыг нэг доош зөөх");
-    private readonly Button portfolioRemoveButton = StudioWidgets.CreateGlyphTextButton(
-        "",
+    private readonly Button portfolioRemoveButton = StudioWidgets.CreateActionButton(
+        StudioIcons.Remove,
         "Хасах",
         "Сонгосон хуудсыг портфолиогоос хасах");
-    private readonly Button portfolioRestoreButton = StudioWidgets.CreateGlyphTextButton(
-        "",
+    private readonly Button portfolioRestoreButton = StudioWidgets.CreateActionButton(
+        StudioIcons.Refresh,
         "Сэргээх",
         "Хассан хуудсыг портфолиод буцааж оруулах");
     private readonly CheckBox portfolioShowRemovedCheck = new()

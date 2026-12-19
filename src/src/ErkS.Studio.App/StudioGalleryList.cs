@@ -92,7 +92,7 @@ internal static class StudioGalleryList
         };
         hover.Setters.Add(new Setter(
             Border.BackgroundProperty,
-            new SolidColorBrush(Color.FromRgb(29, 40, 54)),
+            StudioTheme.PanelAltBrush,
             "RowBackground"));
         hover.Setters.Add(new Setter(Control.ForegroundProperty, StudioTheme.TextBrush));
         template.Triggers.Add(hover);
@@ -104,7 +104,7 @@ internal static class StudioGalleryList
             new System.Windows.Condition(Selector.IsSelectionActiveProperty, true));
         focusedSelection.Setters.Add(new Setter(
             Border.BackgroundProperty,
-            new SolidColorBrush(Color.FromRgb(25, 79, 132)),
+            StudioTheme.SelectStrongBrush,
             "RowBackground"));
         focusedSelection.Setters.Add(new Setter(Control.ForegroundProperty, StudioTheme.TextBrush));
         template.Triggers.Add(focusedSelection);
@@ -116,7 +116,7 @@ internal static class StudioGalleryList
             new System.Windows.Condition(Selector.IsSelectionActiveProperty, false));
         unfocusedSelection.Setters.Add(new Setter(
             Border.BackgroundProperty,
-            new SolidColorBrush(Color.FromRgb(35, 57, 82)),
+            StudioTheme.SelectSoftBrush,
             "RowBackground"));
         unfocusedSelection.Setters.Add(new Setter(Control.ForegroundProperty, StudioTheme.TextBrush));
         template.Triggers.Add(unfocusedSelection);

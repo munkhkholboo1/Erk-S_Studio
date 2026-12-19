@@ -719,7 +719,7 @@ $InstallManifestJson = [ordered]@{
 Compress-Archive -Path (Join-Path $PublishDirectory "*") -DestinationPath $PortableZip -CompressionLevel Optimal
 Copy-Item -LiteralPath $PortableZip -Destination $PayloadZip -Force
 
-$IconPath = Join-Path $ProductRoot "src\src\ErkS.Studio\Assets\logo-erks.ico"
+$IconPath = Join-Path $ProductRoot "src\src\ErkS.Studio\Assets\st.ico"
 if ([string]::IsNullOrWhiteSpace($CscExe)) {
     throw ".NET Framework C# compiler was not found."
 }
@@ -973,7 +973,7 @@ Remove-Item -LiteralPath $InstallerBuildDirectory -Recurse -Force
 if ($false) {
 
 $SedPath = Join-Path $IExpressDirectory "ErkS-Studio-Demo.sed"
-$IconPath = Join-Path $ProductRoot "src\src\ErkS.Studio\Assets\logo-erks.ico"
+$IconPath = Join-Path $ProductRoot "src\src\ErkS.Studio\Assets\st.ico"
 $SedContent = @"
 [Version]
 Class=IEXPRESS

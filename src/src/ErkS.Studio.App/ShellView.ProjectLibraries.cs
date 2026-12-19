@@ -14,30 +14,30 @@ namespace ErkS.Studio;
 internal sealed partial class ShellView
 {
     private readonly ListView researchDocumentsList = new() { MinHeight = 220 };
-    private readonly Button researchAddButton = StudioWidgets.CreateGlyphTextButton(
-        "",
+    private readonly Button researchAddButton = StudioWidgets.CreateActionButton(
+        StudioIcons.AddFile,
         "Файл нэмэх",
         "Судалгааны PDF эсвэл зурган файл сонгох");
-    private readonly Button researchRelinkButton = StudioWidgets.CreateGlyphTextButton(
-        "",
+    private readonly Button researchRelinkButton = StudioWidgets.CreateActionButton(
+        StudioIcons.Relink,
         "Эх файлыг дахин заах",
         "Сонгосон судалгааны source link-ийг ID-г нь өөрчлөхгүйгээр шинэчлэх");
-    private readonly Button researchRemoveButton = StudioWidgets.CreateGlyphTextButton(
-        "",
+    private readonly Button researchRemoveButton = StudioWidgets.CreateActionButton(
+        StudioIcons.Remove,
         "Хасах",
         "Сонгосон судалгааг төслөөс хасах");
 
     private readonly ListView recordDocumentsList = new() { MinHeight = 220 };
-    private readonly Button recordAddButton = StudioWidgets.CreateGlyphTextButton(
-        "",
+    private readonly Button recordAddButton = StudioWidgets.CreateActionButton(
+        StudioIcons.AddFile,
         "Файл нэмэх",
         "Бичиг баримтын PDF эсвэл зурган файл сонгох");
-    private readonly Button recordRelinkButton = StudioWidgets.CreateGlyphTextButton(
-        "",
+    private readonly Button recordRelinkButton = StudioWidgets.CreateActionButton(
+        StudioIcons.Relink,
         "Эх файлыг дахин заах",
         "Сонгосон бичиг баримтын source link-ийг ID-г нь өөрчлөхгүйгээр шинэчлэх");
-    private readonly Button recordRemoveButton = StudioWidgets.CreateGlyphTextButton(
-        "",
+    private readonly Button recordRemoveButton = StudioWidgets.CreateActionButton(
+        StudioIcons.Remove,
         "Хасах",
         "Сонгосон бичиг баримтыг төслөөс хасах");
 

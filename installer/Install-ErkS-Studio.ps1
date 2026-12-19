@@ -116,13 +116,13 @@ try {
         $StartShortcut = $Shell.CreateShortcut((Join-Path $StartMenuDirectory "Erk-S Studio.lnk"))
         $StartShortcut.TargetPath = $InstalledExe
         $StartShortcut.WorkingDirectory = $InstallRoot
-        $StartShortcut.IconLocation = "$InstalledExe,0"
+        $StartShortcut.IconLocation = "$InstallRoot\Assets\st.ico,0"
         $StartShortcut.Save()
 
         $DesktopShortcut = $Shell.CreateShortcut((Join-Path ([Environment]::GetFolderPath("Desktop")) "Erk-S Studio.lnk"))
         $DesktopShortcut.TargetPath = $InstalledExe
         $DesktopShortcut.WorkingDirectory = $InstallRoot
-        $DesktopShortcut.IconLocation = "$InstalledExe,0"
+        $DesktopShortcut.IconLocation = "$InstallRoot\Assets\st.ico,0"
         $DesktopShortcut.Save()
     }
 

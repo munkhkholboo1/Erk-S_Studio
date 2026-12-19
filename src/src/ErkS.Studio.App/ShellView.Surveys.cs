@@ -1268,7 +1268,7 @@ internal sealed partial class ShellView
         });
         track.Children.Add(new Border
         {
-            Background = StudioTheme.AccentBrush,
+            Background = StudioTheme.AccentFillBrush,
             // Rounded at the data end, square at the baseline.
             CornerRadius = new CornerRadius(
                 0, CitizenSurveyChartLayout.BarEndCornerRadiusPx,

@@ -44,7 +44,7 @@ internal sealed partial class ShellView
     };
     private readonly Border projectOverviewStageBadge = new()
     {
-        Background = new SolidColorBrush(Color.FromArgb(64, 91, 156, 246)),
+        Background = StudioTheme.SelectSoftBrush,
         CornerRadius = new CornerRadius(5),
         Padding = new Thickness(11, 4, 11, 4),
         HorizontalAlignment = HorizontalAlignment.Center,
@@ -163,7 +163,7 @@ internal sealed partial class ShellView
         var coverLayers = new Grid();
         coverLayers.Children.Add(new Image
         {
-            Source = SvgIconLoader.TryLoad(StudioWidgets.GetAssetPath("logo-erks.svg")),
+            Source = SvgIconLoader.TryLoad(StudioWidgets.GetAssetPath("st-mark-dark.svg")),
             Width = 40,
             Height = 40,
             Opacity = 0.16,
@@ -226,7 +226,7 @@ internal sealed partial class ShellView
         var section = new StackPanel { Margin = new Thickness(0, 4, 0, 16) };
 
         var heading = new DockPanel { Margin = new Thickness(0, 0, 0, 10) };
-        Button all = StudioWidgets.CreateGlyphTextButton("", "Оролцогчид");
+        Button all = StudioWidgets.CreateActionButton("", "Оролцогчид");
         all.VerticalAlignment = VerticalAlignment.Center;
         all.Click += (_, _) => SelectPage(StudioPage.Participants);
         DockPanel.SetDock(all, Dock.Right);

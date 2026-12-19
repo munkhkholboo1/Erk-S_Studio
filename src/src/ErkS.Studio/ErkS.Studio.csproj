@@ -13,7 +13,7 @@
     <Version Condition="'$(StudioReleaseVersion)' != ''">$(StudioReleaseVersion)</Version>
     <InformationalVersion Condition="'$(StudioReleaseLabel)' == ''">$(StudioDevelopmentVersion)</InformationalVersion>
     <InformationalVersion Condition="'$(StudioReleaseLabel)' != ''">$(StudioReleaseLabel)</InformationalVersion>
-    <ApplicationIcon>Assets\logo-erks.ico</ApplicationIcon>
+    <ApplicationIcon>Assets\st.ico</ApplicationIcon>
     <StudioProductRoot>$(MSBuildProjectDirectory)\..\..\..</StudioProductRoot>
   </PropertyGroup>
 
@@ -29,8 +29,10 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Content Include="Assets\logo-erks.ico" CopyToOutputDirectory="PreserveNewest" />
-    <Content Include="Assets\logo-erks-*.png" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Assets\st.ico" CopyToOutputDirectory="PreserveNewest" />
+    <Resource Include="Assets\splash-studio-base*.png" />
+    <!-- The title bar draws the same lockup file without depending on the app module. -->
+    <Compile Include="..\ErkS.Studio.App\Ui\SvgIconLoader.cs" Link="SvgIconLoader.cs" />
     <StudioFluentEmojiAsset Include="..\ErkS.Studio.App\Assets\fluent-*.png" />
   </ItemGroup>
 

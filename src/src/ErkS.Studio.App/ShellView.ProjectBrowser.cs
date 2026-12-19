@@ -23,8 +23,8 @@ internal sealed partial class ShellView
     private readonly HashSet<string> partnerOrganizationLogoAttempts =
         new(StringComparer.CurrentCultureIgnoreCase);
 
-    private readonly Button projectBrowserBackButton = StudioWidgets.CreateGlyphTextButton(
-        "",
+    private readonly Button projectBrowserBackButton = StudioWidgets.CreateActionButton(
+        StudioIcons.Company,
         "Байгууллагууд",
         "Байгууллагын жагсаалт руу буцах");
     // Inside a folder the organization is what the page is about, so it is shown
@@ -78,8 +78,8 @@ internal sealed partial class ShellView
         HorizontalAlignment = HorizontalAlignment.Center,
         VerticalAlignment = VerticalAlignment.Center,
     };
-    private readonly Button projectBrowserLayoutButton = StudioWidgets.CreateGlyphButton(
-        "",
+    private readonly Button projectBrowserLayoutButton = StudioWidgets.CreateActionIconButton(
+        StudioIcons.ListView,
         "Жагсаалт болон хавтангийн харагдацыг сэлгэх");
 
     /// <summary>One design organization, shown as a folder of its projects.</summary>
@@ -543,7 +543,7 @@ internal sealed partial class ShellView
             initialsVisibilityPath: nameof(ProjectFolderRow.InitialsVisibility));
 
         var count = new FrameworkElementFactory(typeof(Border));
-        count.SetValue(Border.BackgroundProperty, new SolidColorBrush(Color.FromArgb(210, 24, 27, 32)));
+        count.SetValue(Border.BackgroundProperty, new SolidColorBrush(StudioTheme.PanelWithAlpha(210)));
         count.SetValue(Border.CornerRadiusProperty, new CornerRadius(4));
         count.SetValue(Border.PaddingProperty, new Thickness(7, 3, 7, 3));
         count.SetValue(FrameworkElement.HorizontalAlignmentProperty, HorizontalAlignment.Right);
@@ -620,7 +620,7 @@ internal sealed partial class ShellView
             Border.BackgroundProperty,
             transparent
                 ? new SolidColorBrush(Color.FromArgb(0, 0, 0, 0))
-                : new SolidColorBrush(Color.FromArgb(210, 24, 27, 32)));
+                : new SolidColorBrush(StudioTheme.PanelWithAlpha(210)));
         button.SetValue(FrameworkElement.HorizontalAlignmentProperty, HorizontalAlignment.Right);
         button.SetValue(
             FrameworkElement.VerticalAlignmentProperty,
@@ -634,11 +634,9 @@ internal sealed partial class ShellView
         // project it sits on: the handle means "menu", never "open".
         button.SetValue(FrameworkElement.TagProperty, StudioProjectListGesture.ActionsHandleTag);
 
-        var glyph = new FrameworkElementFactory(typeof(TextBlock));
-        glyph.SetValue(TextBlock.TextProperty, "");
-        glyph.SetValue(TextBlock.FontFamilyProperty, new FontFamily("Segoe MDL2 Assets"));
-        glyph.SetValue(TextBlock.FontSizeProperty, 13d);
-        glyph.SetValue(TextBlock.ForegroundProperty, StudioTheme.TextBrush);
+        var glyph = new FrameworkElementFactory(typeof(StudioIcon));
+        glyph.SetValue(StudioIcon.IconProperty, StudioIcons.ProjectActions);
+        glyph.SetValue(StudioIcon.ForegroundProperty, StudioTheme.TextBrush);
         glyph.SetValue(FrameworkElement.HorizontalAlignmentProperty, HorizontalAlignment.Center);
         glyph.SetValue(FrameworkElement.VerticalAlignmentProperty, VerticalAlignment.Center);
         button.AppendChild(glyph);

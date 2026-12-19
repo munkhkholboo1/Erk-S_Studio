@@ -58,13 +58,13 @@ internal sealed partial class ShellView
         TextWrapping = TextWrapping.Wrap,
         Margin = new Thickness(0, 8, 0, 0),
     };
-    private readonly Button boardAddButton = StudioWidgets.CreateGlyphTextButton(
+    private readonly Button boardAddButton = StudioWidgets.CreateActionButton(
         "", "Самбар нэмэх", "Цувралд шинэ самбар нэмэх");
-    private readonly Button boardRemoveButton = StudioWidgets.CreateGlyphTextButton(
+    private readonly Button boardRemoveButton = StudioWidgets.CreateActionButton(
         "", "Самбар устгах", "Сонгосон самбарыг цувралаас хасах");
-    private readonly Button boardAddCardButton = StudioWidgets.CreateGlyphTextButton(
+    private readonly Button boardAddCardButton = StudioWidgets.CreateActionButton(
         "", "Карт нэмэх", "Самбар дээр шинэ байрлуулагч карт нэмэх");
-    private readonly Button boardRemoveCardButton = StudioWidgets.CreateGlyphTextButton(
+    private readonly Button boardRemoveCardButton = StudioWidgets.CreateActionButton(
         "", "Карт устгах", "Сонгосон картыг самбараас хасах");
     private readonly Button boardCopySizeButton = StudioWidgets.CreateButton("Хэмжээг хуулах");
     private readonly TextBox boardCardWidthBox = new() { Width = 74 };

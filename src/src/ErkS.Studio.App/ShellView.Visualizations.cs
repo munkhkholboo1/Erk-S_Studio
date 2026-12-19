@@ -30,20 +30,20 @@ internal sealed partial class ShellView
         Width = 150,
         HorizontalAlignment = HorizontalAlignment.Left,
     };
-    private readonly Button addVisualizationImagesButton = StudioWidgets.CreateGlyphTextButton(
-        "\uE8E5",
+    private readonly Button addVisualizationImagesButton = StudioWidgets.CreateActionButton(
+        StudioIcons.AddFile,
         "Зураг нэмэх",
         "PNG болон JPEG зураг олноор сонгоно");
-    private readonly Button relinkVisualizationImageButton = StudioWidgets.CreateGlyphTextButton(
-        "\uE71B",
+    private readonly Button relinkVisualizationImageButton = StudioWidgets.CreateActionButton(
+        StudioIcons.Relink,
         "Эх файлыг дахин заах",
         "Сонгосон зургийн source link-ийг page ID болон байрлалыг нь хадгалан шинэчлэх");
-    private readonly Button excludeVisualizationImagesButton = StudioWidgets.CreateGlyphTextButton(
-        "\uE74D",
+    private readonly Button excludeVisualizationImagesButton = StudioWidgets.CreateActionButton(
+        StudioIcons.RemoveFromSheet,
         "Хуудаснаас хасах",
         "Сонгосон зургуудыг эх үүсвэрт нь хадгалж, альбумд идэвхгүй болгоно");
-    private readonly Button includeVisualizationImagesButton = StudioWidgets.CreateGlyphTextButton(
-        "\uE72A",
+    private readonly Button includeVisualizationImagesButton = StudioWidgets.CreateActionButton(
+        StudioIcons.AddToSheet,
         "Хуудсанд оруулах",
         "Сонгосон идэвхгүй зургуудыг альбумын хуудаслалтад буцаан оруулна");
     private bool bindingVisualizationSource;

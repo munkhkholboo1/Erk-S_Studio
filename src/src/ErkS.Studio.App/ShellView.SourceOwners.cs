@@ -226,11 +226,9 @@ internal sealed partial class ShellView
         badge.SetValue(FrameworkElement.ToolTipProperty,
             new Binding(nameof(SourceWorkspaceItem.CategoryLabel)));
 
-        var glyph = new FrameworkElementFactory(typeof(TextBlock));
-        glyph.SetBinding(TextBlock.TextProperty, new Binding(nameof(SourceWorkspaceItem.CategoryGlyph)));
-        glyph.SetValue(TextBlock.FontFamilyProperty, StudioWidgets.GlyphFont);
-        glyph.SetValue(TextBlock.FontSizeProperty, 13.0);
-        glyph.SetValue(TextBlock.ForegroundProperty, StudioTheme.AccentSoftBrush);
+        var glyph = new FrameworkElementFactory(typeof(StudioIcon));
+        glyph.SetBinding(StudioIcon.IconProperty, new Binding(nameof(SourceWorkspaceItem.CategoryIcon)));
+        glyph.SetValue(StudioIcon.ForegroundProperty, StudioTheme.TextBrush);
         glyph.SetValue(FrameworkElement.HorizontalAlignmentProperty, HorizontalAlignment.Center);
         glyph.SetValue(FrameworkElement.VerticalAlignmentProperty, VerticalAlignment.Center);
         badge.AppendChild(glyph);

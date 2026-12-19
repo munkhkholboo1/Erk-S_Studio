@@ -10,8 +10,6 @@ namespace ErkS.Studio;
 /// </summary>
 internal static class StudioWidgets
 {
-    internal static readonly FontFamily GlyphFont = new("Segoe MDL2 Assets");
-
     /// <summary>Resolves an icon asset shipped next to this assembly (Assets folder).</summary>
     public static string GetAssetPath(string assetName)
     {
@@ -105,11 +103,18 @@ internal static class StudioWidgets
     public static Button CreatePrimaryButton(string text)
     {
         var button = CreateButton(text);
-        button.Background = StudioTheme.AccentBrush;
-        button.BorderBrush = StudioTheme.AccentBrush;
-        button.Foreground = Brushes.White;
+        MakePrimary(button);
         button.FontWeight = FontWeights.SemiBold;
         return button;
+    }
+
+    /// <summary>The window's main action: the brand orange, one colour throughout (one per window).</summary>
+    public static void MakePrimary(Button button)
+    {
+        button.Background = StudioTheme.PrimaryBrush;
+        button.BorderBrush = StudioTheme.PrimaryBrush;
+        button.Foreground = Brushes.White;
+        StudioIcon.SetMonochrome(button, true);
     }
 
     public static Button CreateDangerButton(string text)
@@ -122,28 +127,23 @@ internal static class StudioWidgets
     }
 
     /// <summary>
-    /// Icon-only command button with a tooltip. Falls back to the text when the
-    /// icon asset is missing so the command is never invisible.
+    /// Compact icon-only command button with a tooltip.
     /// </summary>
-    public static Button CreateIconButton(string iconAsset, string tooltip, string fallbackText)
+    public static Button CreateIconButton(string icon, string tooltip)
     {
-        var button = new Button
+        return new Button
         {
             ToolTip = tooltip,
             MinWidth = 34,
             MinHeight = 30,
             Padding = new Thickness(4, 2, 4, 2),
             Margin = new Thickness(0, 0, 4, 4),
+            Content = new StudioIcon(icon, 18),
         };
-        var image = SvgIconLoader.TryLoad(GetAssetPath(iconAsset));
-        button.Content = image is null
-            ? fallbackText
-            : new Image { Source = image, Width = 18, Height = 18 };
-        return button;
     }
 
     /// <summary>Icon + short label button for commands where an icon alone is ambiguous.</summary>
-    public static Button CreateIconTextButton(string iconAsset, string text, string? tooltip = null)
+    public static Button CreateIconTextButton(string icon, string text, string? tooltip = null)
     {
         var button = new Button
         {
@@ -152,22 +152,8 @@ internal static class StudioWidgets
             Padding = new Thickness(8, 2, 10, 2),
             Margin = new Thickness(0, 0, 4, 4),
         };
-        var image = SvgIconLoader.TryLoad(GetAssetPath(iconAsset));
-        if (image is null)
-        {
-            button.Content = text;
-            return button;
-        }
-
         var stack = new StackPanel { Orientation = Orientation.Horizontal };
-        stack.Children.Add(new Image
-        {
-            Source = image,
-            Width = 15,
-            Height = 15,
-            Margin = new Thickness(0, 0, 6, 0),
-            VerticalAlignment = VerticalAlignment.Center,
-        });
+        stack.Children.Add(new StudioIcon(icon, 16) { Margin = new Thickness(0, 0, 6, 0) });
         stack.Children.Add(new TextBlock
         {
             Text = text,
@@ -177,7 +163,7 @@ internal static class StudioWidgets
         return button;
     }
 
-    public static Button CreateGlyphButton(string glyph, string tooltip)
+    public static Button CreateActionIconButton(string icon, string tooltip)
     {
         return new Button
         {
@@ -186,18 +172,11 @@ internal static class StudioWidgets
             Height = 34,
             Padding = new Thickness(0),
             Margin = new Thickness(0, 0, StudioTheme.SpaceSm, StudioTheme.SpaceSm),
-            Content = new TextBlock
-            {
-                Text = glyph,
-                FontFamily = GlyphFont,
-                FontSize = 15,
-                HorizontalAlignment = HorizontalAlignment.Center,
-                VerticalAlignment = VerticalAlignment.Center,
-            },
+            Content = new StudioIcon(icon, 18),
         };
     }
 
-    public static Button CreateGlyphTextButton(string glyph, string text, string? tooltip = null, bool primary = false)
+    public static Button CreateActionButton(string icon, string text, string? tooltip = null, bool primary = false)
     {
         var button = new Button
         {
@@ -206,14 +185,7 @@ internal static class StudioWidgets
             Margin = new Thickness(0, 0, StudioTheme.SpaceSm, StudioTheme.SpaceSm),
         };
         var stack = new StackPanel { Orientation = Orientation.Horizontal };
-        stack.Children.Add(new TextBlock
-        {
-            Text = glyph,
-            FontFamily = GlyphFont,
-            FontSize = 14,
-            Margin = new Thickness(0, 0, 8, 0),
-            VerticalAlignment = VerticalAlignment.Center,
-        });
+        stack.Children.Add(new StudioIcon(icon, 18) { Margin = new Thickness(0, 0, 8, 0) });
         stack.Children.Add(new TextBlock
         {
             Text = text,
@@ -222,11 +194,7 @@ internal static class StudioWidgets
         });
         button.Content = stack;
         if (primary)
-        {
-            button.Background = StudioTheme.AccentBrush;
-            button.BorderBrush = StudioTheme.AccentBrush;
-            button.Foreground = Brushes.White;
-        }
+            MakePrimary(button);
         return button;
     }
 

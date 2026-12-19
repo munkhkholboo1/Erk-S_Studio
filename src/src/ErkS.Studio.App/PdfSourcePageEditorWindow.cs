@@ -388,7 +388,7 @@ internal sealed class PdfSourcePageEditorWindow : Window
 
     private static void ApplyViewButtonVisual(Button button, bool isActive)
     {
-        button.Background = isActive ? StudioTheme.AccentBrush : StudioTheme.ButtonBrush;
+        button.Background = isActive ? StudioTheme.AccentFillBrush : StudioTheme.ButtonBrush;
         button.BorderBrush = isActive ? StudioTheme.AccentBrush : StudioTheme.BorderBrush;
         button.Foreground = isActive ? Brushes.White : StudioTheme.TextBrush;
         button.FontWeight = isActive ? FontWeights.SemiBold : FontWeights.Normal;

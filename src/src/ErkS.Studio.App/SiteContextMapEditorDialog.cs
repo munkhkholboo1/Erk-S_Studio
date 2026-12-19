@@ -107,29 +107,25 @@ internal sealed class SiteContextMapEditorControl : UserControl, IDisposable
     };
     private readonly ComboBox providerBox = new() { Width = 210, Margin = new Thickness(8, 0, 8, 0) };
     private readonly ComboBox resolutionBox = new() { Width = 160, Margin = new Thickness(8, 0, 8, 0) };
-    private readonly Button editButton = StudioWidgets.CreateIconTextButton("icon-project.svg", "Засварлах");
-    private readonly Button saveEditButton = StudioWidgets.CreateIconTextButton("icon-project.svg", "Хадгалах");
+    private readonly Button editButton = StudioWidgets.CreateIconTextButton(StudioIcons.Edit, "Засварлах");
+    private readonly Button saveEditButton = StudioWidgets.CreateIconTextButton(StudioIcons.Save, "Хадгалах");
     private readonly Button cancelEditButton = StudioWidgets.CreateButton("Болих");
     private readonly Button doneButton = StudioWidgets.CreateButton("Дуусгах");
     private readonly Button pageZoomOutButton = StudioWidgets.CreateButton("−");
     private readonly Button pageZoomResetButton = StudioWidgets.CreateButton("100%");
     private readonly Button pageZoomInButton = StudioWidgets.CreateButton("+");
     private readonly Button panToolButton = StudioWidgets.CreateIconButton(
-        "icon-pan.svg",
-        "Газрын зургийг хөдөлгөх",
-        "↔");
+        StudioIcons.Pan,
+        "Газрын зургийг хөдөлгөх");
     private readonly Button landmarkToolButton = StudioWidgets.CreateIconButton(
-        "icon-location-marker.svg",
-        "Онцгой байршил тэмдэглэх",
-        "●");
+        StudioIcons.LocationMarker,
+        "Онцгой байршил тэмдэглэх");
     private readonly Button distanceToolButton = StudioWidgets.CreateIconButton(
-        "icon-distance.svg",
-        "Зам дагуулж зай хэмжих",
-        "⌁");
+        StudioIcons.Distance,
+        "Зам дагуулж зай хэмжих");
     private readonly Button radiusToolButton = StudioWidgets.CreateIconButton(
-        "icon-radius.svg",
-        "Радиусын цагираг байрлуулах",
-        "○");
+        StudioIcons.Radius,
+        "Радиусын цагираг байрлуулах");
     private readonly Button finishDrawingButton = StudioWidgets.CreateButton("Шугам дуусгах");
     private readonly Button deleteAnnotationButton = StudioWidgets.CreateButton("Хасах");
     private readonly ComboBox annotationBox = new()
@@ -308,8 +304,7 @@ internal sealed class SiteContextMapEditorControl : UserControl, IDisposable
         zoomIn.Width = 38;
         zoomIn.ToolTip = "Ойртуулах";
         zoomIn.Click += async (_, _) => await ZoomAsync(1);
-        saveEditButton.Background = StudioTheme.AccentBrush;
-        saveEditButton.BorderBrush = StudioTheme.AccentBrush;
+        StudioWidgets.MakePrimary(saveEditButton);
         saveEditButton.Click += async (_, _) => await SaveSelectedMapAsync();
         cancelEditButton.Click += async (_, _) => await CancelEditAsync();
         ConfigurePageZoomControls();
@@ -707,7 +702,7 @@ internal sealed class SiteContextMapEditorControl : UserControl, IDisposable
         foreach (MapPane item in AllPanes())
         {
             bool selected = ReferenceEquals(item, pane);
-            item.Header.Background = selected ? StudioTheme.AccentBrush : StudioTheme.PanelAltBrush;
+            item.Header.Background = selected ? StudioTheme.AccentFillBrush : StudioTheme.PanelAltBrush;
         }
         editButton.IsEnabled = mapsInitialized && pane.IsInitialized;
         statusText.Text = pane.IsInitialized ? "" : "Газрын зураг ачаалж байна...";
@@ -1342,7 +1337,7 @@ internal sealed class SiteContextMapEditorControl : UserControl, IDisposable
 
     private static void SetToolButtonState(Button button, bool selected)
     {
-        button.Background = selected ? StudioTheme.AccentBrush : StudioTheme.PanelAltBrush;
+        button.Background = selected ? StudioTheme.AccentFillBrush : StudioTheme.PanelAltBrush;
         button.BorderBrush = selected ? StudioTheme.AccentBrush : StudioTheme.BorderBrush;
     }
 

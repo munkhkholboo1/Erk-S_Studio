@@ -128,11 +128,11 @@ internal sealed partial class ShellView
         var row = new DockPanel { Margin = new Thickness(0, 0, 0, 26) };
 
         var actions = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Right };
-        var newProject = StudioWidgets.CreateGlyphTextButton("", "Шинэ төсөл", primary: true);
-        newProject.Margin = new Thickness(0, 0, 10, 0);
+        var newProject = StudioWidgets.CreateActionButton(StudioIcons.NewProject, "Шинэ төсөл", primary: true);
+        newProject.Margin = new Thickness(0, 0, 10, StudioTheme.SpaceSm);
         newProject.Click += async (_, _) => await CreateProjectAsync();
         actions.Children.Add(newProject);
-        var openProjects = StudioWidgets.CreateGlyphTextButton("", "Төслүүд");
+        var openProjects = StudioWidgets.CreateActionButton(StudioIcons.Project, "Төслүүд");
         openProjects.Click += (_, _) => SelectPage(StudioPage.Projects);
         actions.Children.Add(openProjects);
         DockPanel.SetDock(actions, Dock.Right);
@@ -215,9 +215,9 @@ internal sealed partial class ShellView
             Background = new LinearGradientBrush(
                 [
                     new GradientStop(StudioTheme.PanelColor, 0d),
-                    new GradientStop(Color.FromArgb(210, 24, 27, 32), 0.22d),
-                    new GradientStop(Color.FromArgb(60, 24, 27, 32), 0.55d),
-                    new GradientStop(Color.FromArgb(0, 24, 27, 32), 0.8d),
+                    new GradientStop(StudioTheme.PanelWithAlpha(210), 0.22d),
+                    new GradientStop(StudioTheme.PanelWithAlpha(60), 0.55d),
+                    new GradientStop(StudioTheme.PanelWithAlpha(0), 0.8d),
                 ],
                 new Point(0, 0.5),
                 new Point(1, 0.5)),
@@ -237,11 +237,11 @@ internal sealed partial class ShellView
         words.Children.Add(homeFeatureSummary);
 
         var buttons = new WrapPanel { Margin = new Thickness(0, 22, 0, 0) };
-        var open = StudioWidgets.CreateGlyphTextButton("", "Төслүүд рүү", primary: true);
-        open.Margin = new Thickness(0, 0, 10, 0);
+        var open = StudioWidgets.CreateActionButton(StudioIcons.Project, "Төслүүд рүү", primary: true);
+        open.Margin = new Thickness(0, 0, 10, StudioTheme.SpaceSm);
         open.Click += (_, _) => SelectPage(StudioPage.Projects);
         buttons.Children.Add(open);
-        var learn = StudioWidgets.CreateGlyphTextButton("", "Дэлгэрэнгүй");
+        var learn = StudioWidgets.CreateActionButton(StudioIcons.Info, "Дэлгэрэнгүй");
         learn.Click += (_, _) => OpenExternal(
             homeFeatureUrl.Length > 0 ? homeFeatureUrl : homeSiteUrl);
         buttons.Children.Add(learn);
@@ -290,9 +290,9 @@ internal sealed partial class ShellView
             Background = new LinearGradientBrush(
                 [
                     new GradientStop(StudioTheme.PanelColor, 0d),
-                    new GradientStop(Color.FromArgb(205, 24, 27, 32), 0.2d),
-                    new GradientStop(Color.FromArgb(55, 24, 27, 32), 0.52d),
-                    new GradientStop(Color.FromArgb(0, 24, 27, 32), 0.78d),
+                    new GradientStop(StudioTheme.PanelWithAlpha(205), 0.2d),
+                    new GradientStop(StudioTheme.PanelWithAlpha(55), 0.52d),
+                    new GradientStop(StudioTheme.PanelWithAlpha(0), 0.78d),
                 ],
                 new Point(0, 0.5),
                 new Point(1, 0.5)),
@@ -346,7 +346,7 @@ internal sealed partial class ShellView
         Action action)
     {
         var row = new DockPanel { Margin = new Thickness(0, 0, 0, 12) };
-        Button link = StudioWidgets.CreateGlyphTextButton("", actionText);
+        Button link = StudioWidgets.CreateActionButton(StudioIcons.OpenSource, actionText);
         link.VerticalAlignment = VerticalAlignment.Center;
         link.Click += (_, _) => action();
         DockPanel.SetDock(link, Dock.Right);
@@ -413,7 +413,7 @@ internal sealed partial class ShellView
         var previewLayers = new Grid();
         previewLayers.Children.Add(new Image
         {
-            Source = SvgIconLoader.TryLoad(StudioWidgets.GetAssetPath("logo-erks.svg")),
+            Source = SvgIconLoader.TryLoad(StudioWidgets.GetAssetPath("st-mark-dark.svg")),
             Width = 40,
             Height = 40,
             Opacity = 0.16,
@@ -585,7 +585,7 @@ internal sealed partial class ShellView
         var artLayers = new Grid();
         artLayers.Children.Add(new Image
         {
-            Source = SvgIconLoader.TryLoad(StudioWidgets.GetAssetPath("logo-erks.svg")),
+            Source = SvgIconLoader.TryLoad(StudioWidgets.GetAssetPath("st-mark-dark.svg")),
             Width = 44,
             Height = 44,
             Opacity = 0.14,
@@ -632,8 +632,8 @@ internal sealed partial class ShellView
 
         var footer = new DockPanel { Margin = new Thickness(16, 0, 16, 16) };
         Button action = release.IsAvailable
-            ? StudioWidgets.CreateGlyphTextButton("", "Татах", release.DownloadUrl, primary: true)
-            : StudioWidgets.CreateGlyphTextButton("", "Дэлгэрэнгүй");
+            ? StudioWidgets.CreateActionButton(StudioIcons.SaveAttachment, "Татах", release.DownloadUrl, primary: true)
+            : StudioWidgets.CreateActionButton(StudioIcons.Info, "Дэлгэрэнгүй");
         action.VerticalAlignment = VerticalAlignment.Center;
         action.Click += (_, _) => OpenExternal(
             release.IsAvailable ? release.DownloadUrl : release.Product.ProductUrl);

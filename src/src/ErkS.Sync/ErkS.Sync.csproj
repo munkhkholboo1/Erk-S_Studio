@@ -19,7 +19,7 @@
     <AssemblyTitle>Erk-S Sync</AssemblyTitle>
     <Version Condition="'$(StudioReleaseVersion)' == ''">$(StudioDevelopmentAssemblyVersion)</Version>
     <Version Condition="'$(StudioReleaseVersion)' != ''">$(StudioReleaseVersion)</Version>
-    <ApplicationIcon>..\ErkS.Studio\Assets\logo-erks.ico</ApplicationIcon>
+    <ApplicationIcon>..\ErkS.Studio\Assets\st.ico</ApplicationIcon>
   </PropertyGroup>
 
   <ItemGroup>
@@ -28,7 +28,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <EmbeddedResource Include="..\ErkS.Studio\Assets\logo-erks.ico" LogicalName="ErkS.Sync.logo.ico" />
+    <EmbeddedResource Include="..\ErkS.Studio\Assets\st.ico" LogicalName="ErkS.Sync.logo.ico" />
   </ItemGroup>
 
   <ItemGroup>

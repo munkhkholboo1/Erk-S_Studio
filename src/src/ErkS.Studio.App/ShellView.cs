@@ -100,8 +100,8 @@ internal sealed partial class ShellView : IDisposable
         HorizontalContentAlignment = HorizontalAlignment.Stretch,
         HorizontalAlignment = HorizontalAlignment.Stretch,
     };
-    private readonly Button notificationsRailButton = StudioWidgets.CreateGlyphTextButton(
-        "\uE7F4",
+    private readonly Button notificationsRailButton = StudioWidgets.CreateActionButton(
+        StudioIcons.Notification,
         "Мэдэгдэл",
         "Багийн урилга болон шийдвэр хүлээж буй хүсэлтүүд");
     private readonly TextBlock notificationsRailBadgeText = new()
@@ -140,9 +140,9 @@ internal sealed partial class ShellView : IDisposable
     private bool accountAvatarLoading;
     private string loadedProfileImageKey = "";
     private string requestedProfileImageKey = "";
-    private readonly Button productUpdateButton = StudioWidgets.CreateGlyphTextButton("\uE72C", "Шинэчлэлт", "Erk-S Studio шинэчлэлт шалгах");
+    private readonly Button productUpdateButton = StudioWidgets.CreateActionButton(StudioIcons.Update, "Шинэчлэлт", "Erk-S Studio шинэчлэлт шалгах");
     private readonly Border railUpdateRow = new();
-    private readonly TextBlock railUpdateGlyph = new();
+    private readonly StudioIcon railUpdateIcon = new(StudioIcons.Update, 16);
     private readonly TextBlock railUpdateText = new();
     private StudioUpdateLatestResponse? availableProductUpdate;
     private bool productUpdateCheckInProgress;
@@ -229,30 +229,30 @@ internal sealed partial class ShellView : IDisposable
     private readonly TextBox atdStatusBox = new();
     private readonly TextBox atdSummaryBox = MultilineBox();
     private readonly ListView atdParticipantsList = new() { MinHeight = 140, MaxHeight = 260 };
-    private readonly Button foundationEditButton = StudioWidgets.CreateGlyphTextButton(
-        "\uE70F",
+    private readonly Button foundationEditButton = StudioWidgets.CreateActionButton(
+        StudioIcons.Edit,
         "Засварлах",
         "Төслийн мэдээллийг засварлах");
-    private readonly Button foundationSaveButton = StudioWidgets.CreateGlyphTextButton(
-        "\uE74E",
+    private readonly Button foundationSaveButton = StudioWidgets.CreateActionButton(
+        StudioIcons.Save,
         "Хадгалах",
         "Төслийн мэдээллийн өөрчлөлтийг хадгалах",
         primary: true);
-    private readonly Button foundationCancelButton = StudioWidgets.CreateGlyphTextButton(
-        "\uE711",
+    private readonly Button foundationCancelButton = StudioWidgets.CreateActionButton(
+        StudioIcons.Cancel,
         "Болих",
         "Хадгалаагүй өөрчлөлтийг буцаах");
-    private readonly Button participantsEditButton = StudioWidgets.CreateGlyphTextButton(
-        "\uE70F",
+    private readonly Button participantsEditButton = StudioWidgets.CreateActionButton(
+        StudioIcons.Edit,
         "Засварлах",
         "Төслийн оролцогчдын мэдээллийг засварлах");
-    private readonly Button participantsSaveButton = StudioWidgets.CreateGlyphTextButton(
-        "\uE74E",
+    private readonly Button participantsSaveButton = StudioWidgets.CreateActionButton(
+        StudioIcons.Save,
         "Хадгалах",
         "Төслийн оролцогчдын өөрчлөлтийг хадгалах",
         primary: true);
-    private readonly Button participantsCancelButton = StudioWidgets.CreateGlyphTextButton(
-        "\uE711",
+    private readonly Button participantsCancelButton = StudioWidgets.CreateActionButton(
+        StudioIcons.Cancel,
         "Болих",
         "Хадгалаагүй өөрчлөлтийг буцаах");
     private bool foundationEditMode;
@@ -273,7 +273,7 @@ internal sealed partial class ShellView : IDisposable
     private readonly TextBlock companyAssignmentText = new() { TextWrapping = TextWrapping.Wrap };
     private readonly TextBlock companyAssignmentPolicyText = new() { TextWrapping = TextWrapping.Wrap };
     private readonly Button projectCompanyLibraryButton = StudioWidgets.CreateIconTextButton(
-        "icon-company.svg",
+        StudioIcons.CompanyLibrary,
         "Компанийн сан",
         "Төслийн зураг төслийн байгууллагын бүртгэлийг нээх");
     private readonly ListView participantsList = new() { MinHeight = 140, MaxHeight = 260 };
@@ -281,13 +281,13 @@ internal sealed partial class ShellView : IDisposable
     private readonly TextBlock designParticipantsSummaryText = new() { TextWrapping = TextWrapping.Wrap };
 
     // Project sync / deliverables
-    private readonly Button cloudSyncButton = StudioWidgets.CreateGlyphButton(
-        "\uE753",
+    private readonly Button cloudSyncButton = StudioWidgets.CreateActionIconButton(
+        StudioIcons.CloudSync,
         "Cloud Sync");
     private Border? projectContextBlock;
 
     /// <summary>The cloud glyph on the project card - the thing that changes colour.</summary>
-    private TextBlock? cloudStateGlyph;
+    private StudioIcon? cloudStateGlyph;
 
     /// <summary>
     /// The counts under the cloud glyph, e.g. "3" or "3/1".
@@ -403,9 +403,10 @@ internal sealed partial class ShellView : IDisposable
         // the panel background and the glyph itself is what changes.
         cloudSyncButton.Background = StudioTheme.PanelBrush;
         cloudSyncButton.BorderBrush = StudioTheme.BorderBrush;
-        if (cloudSyncButton.Content is TextBlock cloudGlyph)
+        if (cloudSyncButton.Content is StudioIcon cloudGlyph)
         {
-            cloudGlyph.FontSize = 18;
+            // The colour is the state here, so the accent takes it too.
+            StudioIcon.SetMonochrome(cloudGlyph, true);
             cloudStateGlyph = cloudGlyph;
 
             // The count sits UNDER the glyph, small. The colour is the first
@@ -563,7 +564,7 @@ internal sealed partial class ShellView : IDisposable
         });
         var rail = new Border
         {
-            Background = StudioTheme.PanelBrush,
+            Background = StudioTheme.BrandBrush,
             BorderThickness = new Thickness(0),
             Child = railLayout,
         };
@@ -608,15 +609,16 @@ internal sealed partial class ShellView : IDisposable
         };
         stack.Children.Add(new Image
         {
-            Source = SvgIconLoader.TryLoad(StudioWidgets.GetAssetPath("logo-erks.svg")),
-            Width = 30,
-            Height = 30,
+            Source = SvgIconLoader.TryLoad(StudioWidgets.GetAssetPath("st-mark-dark.svg")),
+            Width = 32,
+            Height = 32,
             Margin = new Thickness(0, 0, 10, 0),
         });
+        // The product's name is the lockup in the title bar right above; this is the way home.
         var words = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
         words.Children.Add(new TextBlock
         {
-            Text = "Erk-S Studio",
+            Text = "Нүүр хуудас",
             FontSize = 14,
             FontWeight = FontWeights.SemiBold,
             Foreground = StudioTheme.TextBrush,
@@ -693,13 +695,9 @@ internal sealed partial class ShellView : IDisposable
         var avatar = BuildAccountAvatar();
         DockPanel.SetDock(avatar, Dock.Left);
         row.Children.Add(avatar);
-        var chevron = new TextBlock
+        var chevron = new StudioIcon(StudioIcons.Expand, 14)
         {
-            Text = "\uE70D",
-            FontFamily = new FontFamily("Segoe MDL2 Assets"),
-            FontSize = 10,
             Foreground = StudioTheme.MutedTextBrush,
-            VerticalAlignment = VerticalAlignment.Center,
             Margin = new Thickness(8, 0, 2, 0),
         };
         DockPanel.SetDock(chevron, Dock.Right);
@@ -743,11 +741,8 @@ internal sealed partial class ShellView : IDisposable
             await CheckForProductUpdateAsync(interactive: true);
 
         var row = new StackPanel { Orientation = Orientation.Horizontal };
-        railUpdateGlyph.FontFamily = new FontFamily("Segoe MDL2 Assets");
-        railUpdateGlyph.FontSize = 13;
-        railUpdateGlyph.VerticalAlignment = VerticalAlignment.Center;
-        railUpdateGlyph.Margin = new Thickness(0, 0, 8, 0);
-        row.Children.Add(railUpdateGlyph);
+        railUpdateIcon.Margin = new Thickness(0, 0, 8, 0);
+        row.Children.Add(railUpdateIcon);
         railUpdateText.FontSize = 11.5;
         railUpdateText.VerticalAlignment = VerticalAlignment.Center;
         railUpdateText.TextTrimming = TextTrimming.CharacterEllipsis;
@@ -768,8 +763,8 @@ internal sealed partial class ShellView : IDisposable
         if (productUpdateCheckInProgress)
         {
             railUpdateRow.Background = Brushes.Transparent;
-            railUpdateGlyph.Text = "";
-            railUpdateGlyph.Foreground = StudioTheme.MutedTextBrush;
+            railUpdateIcon.Icon = StudioIcons.Refresh;
+            railUpdateIcon.Foreground = StudioTheme.MutedTextBrush;
             railUpdateText.Text = "Шалгаж байна…";
             railUpdateText.Foreground = StudioTheme.MutedTextBrush;
             railUpdateText.FontWeight = FontWeights.Normal;
@@ -780,9 +775,10 @@ internal sealed partial class ShellView : IDisposable
         if (availableProductUpdate?.IsUpdateAvailable == true)
         {
             string version = (availableProductUpdate.Version ?? "").Trim();
-            railUpdateRow.Background = StudioTheme.AccentBrush;
-            railUpdateGlyph.Text = "";
-            railUpdateGlyph.Foreground = Brushes.White;
+            railUpdateRow.Background = StudioTheme.PrimaryBrush;
+            StudioIcon.SetMonochrome(railUpdateIcon, true);
+            railUpdateIcon.Icon = StudioIcons.Update;
+            railUpdateIcon.Foreground = Brushes.White;
             railUpdateText.Text = version.Length == 0
                 ? "Шинэ хувилбар бэлэн"
                 : "Шинэ хувилбар " + version;
@@ -793,8 +789,9 @@ internal sealed partial class ShellView : IDisposable
         }
 
         railUpdateRow.Background = Brushes.Transparent;
-        railUpdateGlyph.Text = "";
-        railUpdateGlyph.Foreground = StudioTheme.MutedTextBrush;
+        StudioIcon.SetMonochrome(railUpdateIcon, false);
+        railUpdateIcon.Icon = StudioIcons.Confirm;
+        railUpdateIcon.Foreground = StudioTheme.MutedTextBrush;
         railUpdateText.Text = "Шинэчлэлт алга";
         railUpdateText.Foreground = StudioTheme.MutedTextBrush;
         railUpdateText.FontWeight = FontWeights.Normal;
@@ -921,8 +918,8 @@ internal sealed partial class ShellView : IDisposable
     {
         navPanel.Children.Clear();
         navItems.Clear();
-        AddNavItem(StudioPage.Projects, "Төслүүд", "icon-project.svg");
-        AddNavItem(StudioPage.Companies, "Компани", "icon-company.svg");
+        AddNavItem(StudioPage.Projects, "Төслүүд", StudioIcons.Project);
+        AddNavItem(StudioPage.Companies, "Компани", StudioIcons.Company);
         if (!projectWorkspaceOpen || !state.HasOpenProject)
         {
             UpdateProjectChatWidgetVisibility();
@@ -931,20 +928,20 @@ internal sealed partial class ShellView : IDisposable
         }
 
         navPanel.Children.Add(BuildProjectContextBlock());
-        AddNavItem(StudioPage.Foundation, "Төслийн мэдээлэл", "icon-project.svg");
-        AddNavItem(StudioPage.Participants, "Оролцогчид", "icon-company.svg");
-        AddNavItem(StudioPage.Sources, ProjectSurfaceLabel("sources", "Эх үүсвэр"), "icon-sources.svg");
-        AddNavItem(StudioPage.Albums, ProjectSurfaceLabel("albums", "Альбум"), "icon-album.svg");
-        AddNavItem(StudioPage.Portfolio, ProjectSurfaceLabel("portfolio", "Портфолио"), "icon-album.svg");
-        AddNavItem(StudioPage.Boards, ProjectSurfaceLabel("boards", "Самбар"), "icon-album.svg");
-        AddNavItem(StudioPage.Surveys, ProjectSurfaceLabel("surveys", "Санал асуулга"), "icon-chat.svg");
+        AddNavItem(StudioPage.Foundation, "Төслийн мэдээлэл", StudioIcons.Info);
+        AddNavItem(StudioPage.Participants, "Оролцогчид", StudioIcons.Participants);
+        AddNavItem(StudioPage.Sources, ProjectSurfaceLabel("sources", "Эх үүсвэр"), StudioIcons.Sources);
+        AddNavItem(StudioPage.Albums, ProjectSurfaceLabel("albums", "Альбум"), StudioIcons.Album);
+        AddNavItem(StudioPage.Portfolio, ProjectSurfaceLabel("portfolio", "Портфолио"), StudioIcons.Portfolio);
+        AddNavItem(StudioPage.Boards, ProjectSurfaceLabel("boards", "Самбар"), StudioIcons.Board);
+        AddNavItem(StudioPage.Surveys, ProjectSurfaceLabel("surveys", "Санал асуулга"), StudioIcons.Survey);
         if (ProjectOwnsGeneralPlanLibraries())
         {
-            AddNavItem(StudioPage.Research, ProjectSurfaceLabel("research", "Судалгаа"), "icon-sources.svg");
-            AddNavItem(StudioPage.Records, ProjectSurfaceLabel("records", "Бичиг баримт"), "icon-publish.svg");
+            AddNavItem(StudioPage.Research, ProjectSurfaceLabel("research", "Судалгаа"), StudioIcons.Research);
+            AddNavItem(StudioPage.Records, ProjectSurfaceLabel("records", "Бичиг баримт"), StudioIcons.Records);
         }
-        AddNavItem(StudioPage.Reports, ProjectSurfaceLabel("reports", "Тайлан"), "icon-publish.svg");
-        AddNavItem(StudioPage.Archive, ProjectSurfaceLabel("archive", "Архив"), "icon-company.svg");
+        AddNavItem(StudioPage.Reports, ProjectSurfaceLabel("reports", "Тайлан"), StudioIcons.Report);
+        AddNavItem(StudioPage.Archive, ProjectSurfaceLabel("archive", "Архив"), StudioIcons.Archive);
         UpdateProjectChatWidgetVisibility();
         HighlightActiveNavItem();
     }
@@ -997,7 +994,7 @@ internal sealed partial class ShellView : IDisposable
         return projectContextBlock;
     }
 
-    private void AddNavItem(StudioPage page, string label, string iconAsset)
+    private void AddNavItem(StudioPage page, string label, string icon)
     {
         // 🔴 A BOT IS ANOTHER USER, NOT A LOCKED-DOWN OWNER. The owner cut a whole
         // device-lock design down to this: «Компани болон төслийн мэдээлэл нь л
@@ -1014,11 +1011,9 @@ internal sealed partial class ShellView : IDisposable
             HorizontalAlignment = HorizontalAlignment.Left,
             VerticalAlignment = VerticalAlignment.Center,
         };
-        stack.Children.Add(new Image
+        stack.Children.Add(new StudioIcon(icon, 18)
         {
-            Source = SvgIconLoader.TryLoad(StudioWidgets.GetAssetPath(iconAsset)),
-            Width = 19,
-            Height = 19,
+            Foreground = StudioTheme.MutedTextBrush,
             Margin = new Thickness(0, 0, 11, 0),
         });
         stack.Children.Add(new TextBlock
@@ -1074,12 +1069,13 @@ internal sealed partial class ShellView : IDisposable
         {
             var isActive = candidate == activePage;
             item.Background = isActive
-                ? new SolidColorBrush(Color.FromArgb(70, StudioTheme.AccentColor.R, StudioTheme.AccentColor.G, StudioTheme.AccentColor.B))
+                ? StudioTheme.SelectSoftBrush
                 : Brushes.Transparent;
             if (item.Child is StackPanel stack && stack.Children[1] is TextBlock label)
             {
                 label.Foreground = isActive ? StudioTheme.TextBrush : StudioTheme.MutedTextBrush;
                 label.FontWeight = isActive ? FontWeights.SemiBold : FontWeights.Normal;
+                ((StudioIcon)stack.Children[0]).Foreground = label.Foreground;
             }
         }
     }
@@ -1205,9 +1201,9 @@ internal sealed partial class ShellView : IDisposable
         };
         var header = new DockPanel { Margin = new Thickness(0, 0, 0, 28) };
         var actions = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Right };
-        var create = StudioWidgets.CreateGlyphTextButton("\uE710", "Шинэ төсөл", primary: true);
+        var create = StudioWidgets.CreateActionButton(StudioIcons.NewProject, "Шинэ төсөл", primary: true);
         create.Click += async (_, _) => await CreateProjectAsync();
-        var refresh = StudioWidgets.CreateGlyphButton("\uE895", "Төслийн жагсаалтыг шинэчлэх");
+        var refresh = StudioWidgets.CreateActionIconButton(StudioIcons.Refresh, "Төслийн жагсаалтыг шинэчлэх");
         refresh.Click += async (_, _) => await RefreshProjectsAsync();
         notificationsButton.Click += async (_, _) => await ShowNotificationsAsync();
         projectLifecycleButton.Click += async (_, _) => await RunSelectedProjectLifecycleActionAsync();
@@ -1336,16 +1332,11 @@ internal sealed partial class ShellView : IDisposable
 
         var search = new Grid { Width = 248 };
         search.Children.Add(projectSearchBox);
-        search.Children.Add(new TextBlock
+        search.Children.Add(new StudioIcon(StudioIcons.Search, 16)
         {
-            Text = "\uE721",
-            FontFamily = new FontFamily("Segoe MDL2 Assets"),
-            FontSize = 14,
             Foreground = StudioTheme.MutedTextBrush,
-            VerticalAlignment = VerticalAlignment.Center,
             HorizontalAlignment = HorizontalAlignment.Left,
-            Margin = new Thickness(11, 0, 0, 0),
-            IsHitTestVisible = false,
+            Margin = new Thickness(9, 0, 0, 0),
         });
         search.Children.Add(projectSearchHint);
         return search;
@@ -1361,7 +1352,7 @@ internal sealed partial class ShellView : IDisposable
         };
         content.Children.Add(new Image
         {
-            Source = SvgIconLoader.TryLoad(StudioWidgets.GetAssetPath("logo-erks.svg")),
+            Source = SvgIconLoader.TryLoad(StudioWidgets.GetAssetPath("st-mark-dark.svg")),
             Width = 48,
             Height = 48,
             Opacity = 0.28,
@@ -1440,7 +1431,7 @@ internal sealed partial class ShellView : IDisposable
         hover.Setters.Add(new Setter(Border.BackgroundProperty, StudioTheme.PanelAltBrush, "CardBorder"));
         template.Triggers.Add(hover);
         var selected = new Trigger { Property = ListBoxItem.IsSelectedProperty, Value = true };
-        selected.Setters.Add(new Setter(Border.BackgroundProperty, new SolidColorBrush(Color.FromRgb(30, 49, 70)), "CardBorder"));
+        selected.Setters.Add(new Setter(Border.BackgroundProperty, StudioTheme.SelectSoftBrush, "CardBorder"));
         template.Triggers.Add(selected);
         style.Setters.Add(new Setter(Control.TemplateProperty, template));
         return style;
@@ -1458,7 +1449,7 @@ internal sealed partial class ShellView : IDisposable
         preview.SetValue(Border.ClipToBoundsProperty, true);
         var previewGrid = new FrameworkElementFactory(typeof(Grid));
         var placeholder = new FrameworkElementFactory(typeof(Image));
-        placeholder.SetValue(Image.SourceProperty, SvgIconLoader.TryLoad(StudioWidgets.GetAssetPath("logo-erks.svg")));
+        placeholder.SetValue(Image.SourceProperty, SvgIconLoader.TryLoad(StudioWidgets.GetAssetPath("st-mark-dark.svg")));
         placeholder.SetValue(FrameworkElement.WidthProperty, 54d);
         placeholder.SetValue(FrameworkElement.HeightProperty, 54d);
         placeholder.SetValue(UIElement.OpacityProperty, 0.16d);
@@ -1471,7 +1462,7 @@ internal sealed partial class ShellView : IDisposable
         thumbnail.SetValue(FrameworkElement.MarginProperty, new Thickness(10));
         previewGrid.AppendChild(thumbnail);
         var sourceBadge = new FrameworkElementFactory(typeof(Border));
-        sourceBadge.SetValue(Border.BackgroundProperty, new SolidColorBrush(Color.FromArgb(210, 24, 27, 32)));
+        sourceBadge.SetValue(Border.BackgroundProperty, new SolidColorBrush(StudioTheme.PanelWithAlpha(210)));
         sourceBadge.SetValue(Border.CornerRadiusProperty, new CornerRadius(4));
         sourceBadge.SetValue(Border.PaddingProperty, new Thickness(7, 3, 7, 3));
         sourceBadge.SetValue(FrameworkElement.HorizontalAlignmentProperty, HorizontalAlignment.Left);
@@ -1524,7 +1515,7 @@ internal sealed partial class ShellView : IDisposable
         connection.SetValue(DockPanel.DockProperty, Dock.Right);
         footer.AppendChild(connection);
         var stageBadge = new FrameworkElementFactory(typeof(Border));
-        stageBadge.SetValue(Border.BackgroundProperty, new SolidColorBrush(Color.FromArgb(38, StudioTheme.AccentColor.R, StudioTheme.AccentColor.G, StudioTheme.AccentColor.B)));
+        stageBadge.SetValue(Border.BackgroundProperty, StudioTheme.SelectSoftBrush);
         stageBadge.SetValue(Border.CornerRadiusProperty, new CornerRadius(4));
         stageBadge.SetValue(Border.PaddingProperty, new Thickness(7, 3, 7, 3));
         stageBadge.SetValue(FrameworkElement.HorizontalAlignmentProperty, HorizontalAlignment.Left);
@@ -2654,6 +2645,9 @@ internal sealed partial class ShellView : IDisposable
         };
         signOut.Click += async (_, _) => await ToggleAccountAsync();
         menu.Items.Add(signOut);
+        var about = new MenuItem { Header = "Erk-S Studio-гийн тухай" };
+        about.Click += (_, _) => StudioAboutDialog.Show(Window.GetWindow(Root));
+        menu.Items.Add(about);
     }
 
     /// <summary>

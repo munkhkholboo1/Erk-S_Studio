@@ -159,7 +159,7 @@ namespace ErkS.Studio.Setup
 
             Text = "Erk-S Studio Setup";
             ClientSize = new Size(540, 390);
-            BackColor = Color.FromArgb(18, 21, 27);
+            BackColor = Color.FromArgb(0x0B, 0x12, 0x20);
             ForeColor = Color.FromArgb(239, 243, 248);
             Font = new Font("Segoe UI", 10F, FontStyle.Regular, GraphicsUnit.Point);
             FormBorderStyle = FormBorderStyle.FixedDialog;
@@ -176,7 +176,7 @@ namespace ErkS.Studio.Setup
             {
                 Dock = DockStyle.Top,
                 Height = 8,
-                BackColor = Color.FromArgb(46, 144, 250)
+                BackColor = Color.FromArgb(0xC2, 0x41, 0x0C)
             };
             Controls.Add(brandBand);
 
@@ -287,7 +287,7 @@ namespace ErkS.Studio.Setup
                 Location = new Point(410, 326),
                 Size = new Size(91, 34),
                 FlatStyle = FlatStyle.Flat,
-                BackColor = Color.FromArgb(46, 144, 250),
+                BackColor = Color.FromArgb(0xC2, 0x41, 0x0C),
                 ForeColor = Color.White,
                 Font = new Font("Segoe UI Semibold", 9F, FontStyle.Bold, GraphicsUnit.Point),
                 Text = "Install"
@@ -646,7 +646,7 @@ namespace ErkS.Studio.Setup
                 dynamic shortcut = shell.CreateShortcut(shortcutPath);
                 shortcut.TargetPath = targetPath;
                 shortcut.WorkingDirectory = workingDirectory;
-                shortcut.IconLocation = targetPath + ",0";
+                shortcut.IconLocation = Path.Combine(workingDirectory, "Assets", "st.ico") + ",0";
                 shortcut.Save();
                 Marshal.FinalReleaseComObject(shortcut);
             }

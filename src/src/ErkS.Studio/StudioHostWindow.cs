@@ -21,13 +21,16 @@ namespace ErkS.Studio;
 internal sealed class StudioHostWindow : Window
 {
     private const int WmGetMinMaxInfo = 0x0024;
+    private const int WmClose = 0x0010;
+    private const int WmSysCommand = 0x0112;
+    private const int ScClose = 0xF060;
     private const uint MonitorDefaultToNearest = 0x00000002;
 
-    private static readonly Brush BarBackground = new SolidColorBrush(Color.FromRgb(22, 25, 29));
-    private static readonly Brush BarText = new SolidColorBrush(Color.FromRgb(164, 171, 182));
-    private static readonly Brush HostBackground = new SolidColorBrush(Color.FromRgb(18, 20, 23));
-    private static readonly Brush ChromeHover = new SolidColorBrush(Color.FromRgb(40, 44, 51));
-    private static readonly Brush ChromePressed = new SolidColorBrush(Color.FromRgb(54, 59, 68));
+    private static readonly Brush BarBackground = new SolidColorBrush(Color.FromRgb(0x0B, 0x12, 0x20));
+    private static readonly Brush BarText = new SolidColorBrush(Color.FromRgb(0xA8, 0xAF, 0xBC));
+    private static readonly Brush HostBackground = new SolidColorBrush(Color.FromRgb(0x0D, 0x10, 0x16));
+    private static readonly Brush ChromeHover = new SolidColorBrush(Color.FromRgb(0x1A, 0x1F, 0x2A));
+    private static readonly Brush ChromePressed = new SolidColorBrush(Color.FromRgb(0x22, 0x28, 0x34));
     private static readonly Brush CloseHover = new SolidColorBrush(Color.FromRgb(196, 43, 28));
     private static readonly FontFamily GlyphFont = new("Segoe MDL2 Assets");
 
@@ -49,6 +52,7 @@ internal sealed class StudioHostWindow : Window
     private bool reloadInProgress;
     private bool staticFallback;
     private HwndSource? windowSource;
+    private string closeOrigin = "";
     private readonly TextBlock maximizeGlyph = new()
     {
         Text = "\uE922",
@@ -100,6 +104,13 @@ internal sealed class StudioHostWindow : Window
                 _ = DevUpdateAsync();
             }
         };
+        // «Studio хаагдаад байна» (2026-12-19): the log said «window closed» and not by whom.
+        Closing += (_, _) =>
+        {
+            StudioExitLog.Write(
+                $"close asked by {(closeOrigin.Length > 0 ? closeOrigin : "code")}; memory {Environment.WorkingSet / (1024 * 1024)} MB");
+            closeOrigin = ""; // a cancelled close must not name the next one
+        };
         Closed += (_, _) =>
         {
             windowSource?.RemoveHook(WindowProc);
@@ -121,13 +132,20 @@ internal sealed class StudioHostWindow : Window
         windowSource?.AddHook(WindowProc);
     }
 
-    private static IntPtr WindowProc(
+    private IntPtr WindowProc(
         IntPtr hwnd,
         int message,
         IntPtr wParam,
         IntPtr lParam,
         ref bool handled)
     {
+        // The system menu, Alt+F4 and the taskbar arrive as a system command; a bare WM_CLOSE
+        // with none before it was sent by another program (or Task Manager).
+        if (message == WmSysCommand && ((long)wParam & 0xFFF0) == ScClose)
+            closeOrigin = "Alt+F4 / taskbar / system menu";
+        else if (message == WmClose && closeOrigin.Length == 0)
+            closeOrigin = "a WM_CLOSE from outside";
+
         if (message != WmGetMinMaxInfo || lParam == IntPtr.Zero)
         {
             return IntPtr.Zero;
@@ -205,7 +223,7 @@ internal sealed class StudioHostWindow : Window
     {
         try
         {
-            var iconPath = Path.Combine(AppContext.BaseDirectory, "Assets", "logo-erks.ico");
+            var iconPath = Path.Combine(AppContext.BaseDirectory, "Assets", "st.ico");
             return File.Exists(iconPath)
                 ? BitmapFrame.Create(new Uri(iconPath, UriKind.Absolute))
                 : null;
@@ -236,7 +254,11 @@ internal sealed class StudioHostWindow : Window
             ? WindowState.Normal
             : WindowState.Maximized;
         var close = CreateChromeButton("\uE8BB", "Хаах", CloseHover);
-        close.Click += (_, _) => Close();
+        close.Click += (_, _) =>
+        {
+            closeOrigin = "the X button";
+            Close();
+        };
         windowControls.Children.Add(minimize);
         windowControls.Children.Add(maximize);
         windowControls.Children.Add(close);
@@ -250,36 +272,14 @@ internal sealed class StudioHostWindow : Window
             bar.Children.Add(devTools);
         }
 
-        var identity = new StackPanel
+        bar.Children.Add(new Image
         {
-            Orientation = Orientation.Horizontal,
+            Source = SvgIconLoader.TryLoad(Path.Combine(AppContext.BaseDirectory, "Assets", "st-lockup-dark.svg")),
+            Height = 24,
+            HorizontalAlignment = HorizontalAlignment.Left,
             VerticalAlignment = VerticalAlignment.Center,
             Margin = new Thickness(14, 0, 0, 0),
-        };
-        var icon = Icon;
-        if (icon is not null)
-        {
-            identity.Children.Add(new Border
-            {
-                Width = 23,
-                Height = 23,
-                Margin = new Thickness(0, 0, 9, 0),
-                Padding = new Thickness(4),
-                CornerRadius = new CornerRadius(5),
-                Background = new SolidColorBrush(Color.FromRgb(242, 244, 247)),
-                Child = new Image { Source = icon, Stretch = Stretch.Uniform },
-            });
-        }
-        identity.Children.Add(new TextBlock
-        {
-            Text = "Erk-S Studio",
-            FontFamily = new FontFamily("Segoe UI Variable Text"),
-            FontSize = 13,
-            FontWeight = FontWeights.SemiBold,
-            Foreground = Brushes.White,
-            VerticalAlignment = VerticalAlignment.Center,
         });
-        bar.Children.Add(identity);
 
         return new Border
         {
@@ -300,7 +300,7 @@ internal sealed class StudioHostWindow : Window
         };
         panel.Children.Add(new Border
         {
-            Background = new SolidColorBrush(Color.FromRgb(35, 67, 101)),
+            Background = new SolidColorBrush(Color.FromRgb(0x3A, 0x22, 0x16)),
             CornerRadius = new CornerRadius(4),
             Width = 34,
             Height = 24,
@@ -310,7 +310,7 @@ internal sealed class StudioHostWindow : Window
                 Text = "DEV",
                 FontSize = 9,
                 FontWeight = FontWeights.Bold,
-                Foreground = new SolidColorBrush(Color.FromRgb(173, 211, 255)),
+                Foreground = new SolidColorBrush(Color.FromRgb(0xFD, 0xBA, 0x8C)),
                 HorizontalAlignment = HorizontalAlignment.Center,
                 VerticalAlignment = VerticalAlignment.Center,
             },

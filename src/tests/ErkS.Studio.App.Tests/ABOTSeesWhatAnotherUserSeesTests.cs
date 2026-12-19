@@ -135,7 +135,7 @@ public sealed class ABOTSeesWhatAnotherUserSeesTests
         // would restore the fault.
         string body = MethodBody(
             ReadAppSource("ShellView.cs"),
-            "private void AddNavItem(StudioPage page, string label, string iconAsset)");
+            "private void AddNavItem(StudioPage page, string label, string icon)");
 
         Assert.Contains(
             "StudioBotSurfaceVisibility.IsVisible(ActingAsBot, page.ToString())",

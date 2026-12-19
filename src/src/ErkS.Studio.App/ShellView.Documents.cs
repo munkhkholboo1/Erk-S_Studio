@@ -10,44 +10,44 @@ namespace ErkS.Studio;
 internal sealed partial class ShellView
 {
     private readonly ListView atdDocumentsList = new() { MinHeight = 92, MaxHeight = 190 };
-    private readonly Button atdAddDocumentsButton = StudioWidgets.CreateGlyphTextButton(
-        "\uE8E5",
+    private readonly Button atdAddDocumentsButton = StudioWidgets.CreateActionButton(
+        StudioIcons.AddFile,
         "Файл нэмэх",
         "АТД-ийн PDF эсвэл зурган хуулбар сонгох");
-    private readonly Button atdRelinkDocumentButton = StudioWidgets.CreateGlyphTextButton(
-        "\uE71B",
+    private readonly Button atdRelinkDocumentButton = StudioWidgets.CreateActionButton(
+        StudioIcons.Relink,
         "Эх файлыг дахин заах",
         "Сонгосон хуулбарын source link-ийг ID-г нь өөрчлөхгүйгээр шинэчлэх");
-    private readonly Button atdRemoveDocumentButton = StudioWidgets.CreateGlyphTextButton(
-        "\uE74D",
+    private readonly Button atdRemoveDocumentButton = StudioWidgets.CreateActionButton(
+        StudioIcons.Remove,
         "Хасах",
         "Сонгосон АТД-ийн хуулбарыг төслөөс хасах");
     private List<ProjectFileReference> atdDocumentDrafts = [];
 
     private readonly ListView companyRegistrationDocumentsList = new() { MinHeight = 92, MaxHeight = 180 };
     private readonly ListView companyLicenseDocumentsList = new() { MinHeight = 92, MaxHeight = 180 };
-    private readonly Button companyAddRegistrationDocumentButton = StudioWidgets.CreateGlyphTextButton(
-        "\uE8E5",
+    private readonly Button companyAddRegistrationDocumentButton = StudioWidgets.CreateActionButton(
+        StudioIcons.AddFile,
         "Файл нэмэх",
         "Байгууллагын гэрчилгээний PDF эсвэл зураг сонгох");
-    private readonly Button companyRelinkRegistrationDocumentButton = StudioWidgets.CreateGlyphTextButton(
-        "\uE71B",
+    private readonly Button companyRelinkRegistrationDocumentButton = StudioWidgets.CreateActionButton(
+        StudioIcons.Relink,
         "Эх файлыг дахин заах",
         "Сонгосон гэрчилгээний source link-ийг шинэчлэх");
-    private readonly Button companyRemoveRegistrationDocumentButton = StudioWidgets.CreateGlyphTextButton(
-        "\uE74D",
+    private readonly Button companyRemoveRegistrationDocumentButton = StudioWidgets.CreateActionButton(
+        StudioIcons.Remove,
         "Хасах",
         "Сонгосон гэрчилгээний хуулбарыг хасах");
-    private readonly Button companyAddLicenseDocumentButton = StudioWidgets.CreateGlyphTextButton(
-        "\uE8E5",
+    private readonly Button companyAddLicenseDocumentButton = StudioWidgets.CreateActionButton(
+        StudioIcons.AddFile,
         "Файл нэмэх",
         "Тусгай зөвшөөрлийн PDF эсвэл зураг сонгох");
-    private readonly Button companyRelinkLicenseDocumentButton = StudioWidgets.CreateGlyphTextButton(
-        "\uE71B",
+    private readonly Button companyRelinkLicenseDocumentButton = StudioWidgets.CreateActionButton(
+        StudioIcons.Relink,
         "Эх файлыг дахин заах",
         "Сонгосон тусгай зөвшөөрлийн source link-ийг шинэчлэх");
-    private readonly Button companyRemoveLicenseDocumentButton = StudioWidgets.CreateGlyphTextButton(
-        "\uE74D",
+    private readonly Button companyRemoveLicenseDocumentButton = StudioWidgets.CreateActionButton(
+        StudioIcons.Remove,
         "Хасах",
         "Сонгосон тусгай зөвшөөрлийн хуулбарыг хасах");
     private List<ProjectFileReference> companyRegistrationDocumentDrafts = [];
