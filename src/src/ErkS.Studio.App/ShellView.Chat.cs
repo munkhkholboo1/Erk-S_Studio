@@ -172,7 +172,6 @@ internal sealed partial class ShellView
     private bool projectChatSendInProgress;
     private bool projectChatEmojiHoldTriggered;
     private bool projectChatDockIsAlbumDocked;
-    private IReadOnlyList<string> projectChatEmojiChoices = StudioEmojiCatalog.Choices;
 
     private UIElement BuildProjectChatWidget()
     {
@@ -381,8 +380,8 @@ internal sealed partial class ShellView
 
         Button quickEmoji = new()
         {
-            Content = StudioEmojiPresenter.Create("\U0001F525", 24),
-            ToolTip = "Дарвал 🔥 илгээнэ. Удаан дарвал emoji сонгоно.",
+            Content = StudioEmojiPresenter.Create(StudioEmojiCatalog.Main, 28),
+            ToolTip = "Дарвал Erk-S эможи илгээнэ. Удаан дарвал эможи сонгоно.",
             Width = 40,
             Height = 38,
             Padding = new Thickness(0),
@@ -401,7 +400,7 @@ internal sealed partial class ShellView
         {
             projectChatEmojiHoldTimer.Stop();
             if (!projectChatEmojiHoldTriggered)
-                await SendProjectChatMessageAsync("\U0001F525");
+                await SendProjectChatMessageAsync(StudioEmojiCatalog.Main);
             args.Handled = true;
         };
         quickEmoji.MouseLeave += (_, _) => projectChatEmojiHoldTimer.Stop();
@@ -753,9 +752,6 @@ internal sealed partial class ShellView
         IReadOnlyList<StudioProjectChatConversation> conversations,
         bool scrollToEnd)
     {
-        projectChatEmojiChoices = response.ReactionChoices.Length > 0
-            ? response.ReactionChoices
-            : StudioEmojiCatalog.Choices;
         projectChatProjectText.Text = string.IsNullOrWhiteSpace(response.ProjectCode)
             ? response.ProjectName
             : $"{response.ProjectCode} · {response.ProjectName}";
@@ -1054,7 +1050,7 @@ internal sealed partial class ShellView
         IReadOnlyList<string> reactionChoices)
     {
         IReadOnlyList<string> choices = reactionChoices.Count > 0
-            ? reactionChoices
+            ? StudioEmojiCatalog.ReactionChoices(reactionChoices)
             : StudioEmojiCatalog.Choices;
         return BuildProjectChatEmojiPicker(
             choices,
@@ -1227,11 +1223,8 @@ internal sealed partial class ShellView
 
     private void OpenProjectChatEmojiMenu()
     {
-        IReadOnlyList<string> choices = projectChatEmojiChoices.Count > 0
-            ? projectChatEmojiChoices
-            : StudioEmojiCatalog.Choices;
         ContextMenu menu = BuildProjectChatEmojiPicker(
-            choices,
+            StudioEmojiCatalog.Choices,
             emoji => SendProjectChatMessageAsync(emoji));
         menu.Placement = PlacementMode.MousePoint;
         menu.IsOpen = true;
@@ -1255,7 +1248,7 @@ internal sealed partial class ShellView
             var item = new MenuItem
             {
                 Header = StudioEmojiPresenter.Create(emoji, 25),
-                ToolTip = emoji,
+                ToolTip = StudioEmojiCatalog.Label(emoji),
                 Width = 40,
                 Height = 40,
                 Padding = new Thickness(7),

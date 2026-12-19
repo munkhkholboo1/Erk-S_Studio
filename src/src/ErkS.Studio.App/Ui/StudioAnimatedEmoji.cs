@@ -14,6 +14,32 @@ internal readonly record struct StudioEmojiSegment(string Text, bool IsEmoji);
 
 internal static class StudioEmojiCatalog
 {
+    /// <summary>The main one: what the quick button sends.</summary>
+    public const string Main = ":erks:";
+
+    /// <summary>Shown where somebody sent it, never offered (the owner's choice, 2026-12-19).</summary>
+    private const string Fire = "\U0001F525";
+
+    /// <summary>
+    /// Erk-S's own emoji (brand kit, emoji/). What travels is the ordinary character: an older Studio and the
+    /// site then show the ordinary picture instead of a word, and the server's list of reactions knows it.
+    /// </summary>
+    private static readonly IReadOnlyDictionary<string, (string Name, string Label)> ErkS =
+        new Dictionary<string, (string, string)>(StringComparer.Ordinal)
+        {
+            [Main] = ("galaxy", "Erk-S"),
+            ["\U0001F44B"] = ("hello", "Сайн уу"),
+            ["\U0001F914"] = ("think", "Бодож байна"),
+            ["\U0001F618"] = ("kiss", "Үнсэлт"),
+            ["\U0001F44C"] = ("ok", "За, болсон"),
+            ["\U0001F621"] = ("angry", "Уурлах"),
+            ["\U0001F64F"] = ("thanks", "Баярлалаа"),
+            ["\U0001F602"] = ("laugh", "Инээх"),
+            ["\U0001F62E"] = ("wow", "Гайхах"),
+            ["\U0001F622"] = ("cry", "Уйлах"),
+            ["\U0001F60D"] = ("love", "Хайртай"),
+        };
+
     private static readonly IReadOnlyDictionary<string, string> AssetByEmoji =
         new Dictionary<string, string>(StringComparer.Ordinal)
         {
@@ -22,19 +48,14 @@ internal static class StudioEmojiCatalog
             ["\u2705"] = "fluent-check-mark-button.png",
             ["\U0001F64C"] = "fluent-raising-hands-animated.png",
             ["\U0001F44F"] = "fluent-clapping-hands-animated.png",
-            ["\U0001F602"] = "fluent-face-tears-joy-animated.png",
             ["\U0001F60A"] = "fluent-smiling-eyes-animated.png",
             ["\U0001F60E"] = "fluent-sunglasses-animated.png",
             ["\u2764\uFE0F"] = "fluent-red-heart-animated.png",
             ["\u2764"] = "fluent-red-heart-animated.png",
-            ["\U0001F60D"] = "fluent-heart-eyes-animated.png",
-            ["\U0001F914"] = "fluent-thinking-face-animated.png",
-            ["\U0001F44C"] = "fluent-ok-hand-animated.png",
             ["\U0001F440"] = "fluent-eyes-animated.png",
             ["\U0001F389"] = "fluent-party-popper-animated.png",
             ["\U0001F4AF"] = "fluent-hundred-points-animated.png",
             ["\U0001F91D"] = "fluent-handshake-animated.png",
-            ["\U0001F64F"] = "fluent-folded-hands-animated.png",
             ["\u2728"] = "fluent-glowing-star-animated.png",
             ["\U0001F4AA"] = "fluent-flexed-biceps-animated.png",
             ["\U0001F680"] = "fluent-rocket-animated.png",
@@ -42,37 +63,51 @@ internal static class StudioEmojiCatalog
 
     private static readonly string[] OrderedTokens =
         AssetByEmoji.Keys
-            .Append(":erks:")
+            .Concat(ErkS.Keys)
             .OrderByDescending(item => item.Length)
             .ToArray();
 
+    /// <summary>What a message can be sent as: Erk-S's own first.</summary>
     public static IReadOnlyList<string> Choices { get; } =
     [
-        "\U0001F525",
-        ":erks:",
+        .. ErkS.Keys,
         "\U0001F44D",
         "\u2705",
         "\U0001F64C",
         "\U0001F44F",
-        "\U0001F602",
         "\U0001F60A",
         "\U0001F60E",
         "\u2764\uFE0F",
-        "\U0001F60D",
-        "\U0001F914",
-        "\U0001F44C",
         "\U0001F440",
         "\U0001F389",
         "\U0001F4AF",
         "\U0001F91D",
-        "\U0001F64F",
         "\u2728",
         "\U0001F4AA",
         "\U0001F680",
     ];
 
-    public static bool TryGetAssetPath(string emoji, out string path)
+    /// <summary>
+    /// What a reaction can be: only what the server accepts, in this catalogue's order. One it learns later
+    /// appears by itself.
+    /// </summary>
+    public static IReadOnlyList<string> ReactionChoices(IReadOnlyList<string> accepted) =>
+        Choices.Where(accepted.Contains)
+            .Concat(accepted.Where(value => value != Fire && !Choices.Contains(value)))
+            .ToList();
+
+    public static string Label(string emoji) =>
+        ErkS.TryGetValue(emoji, out (string Name, string Label) own) ? own.Label : emoji;
+
+    /// <param name="size">In a line of text the kit's small drawing is used: the face fills it.</param>
+    public static bool TryGetAssetPath(string emoji, out string path, double size = 34)
     {
+        if (ErkS.TryGetValue(emoji.Equals(Main, StringComparison.OrdinalIgnoreCase) ? Main : emoji, out (string Name, string Label) own))
+        {
+            path = StudioWidgets.GetAssetPath($"erks-emoji-{own.Name}{(size <= 26 ? "-small" : "")}.png");
+            return true;
+        }
+
         if (AssetByEmoji.TryGetValue(emoji, out string? fileName))
         {
             path = StudioWidgets.GetAssetPath(fileName);
@@ -126,18 +161,7 @@ internal static class StudioEmojiPresenter
 {
     public static FrameworkElement Create(string emoji, double size)
     {
-        if (emoji.Equals(":erks:", StringComparison.OrdinalIgnoreCase))
-        {
-            return new Image
-            {
-                Source = SvgIconLoader.TryLoad(StudioWidgets.GetAssetPath("st-mark-dark.svg")),
-                Width = size,
-                Height = size,
-                Stretch = Stretch.Uniform,
-            };
-        }
-
-        if (StudioEmojiCatalog.TryGetAssetPath(emoji, out string path))
+        if (StudioEmojiCatalog.TryGetAssetPath(emoji, out string path, size))
             return new StudioAnimatedEmojiImage(path, emoji, size);
 
         return new TextBlock

@@ -35,7 +35,7 @@
     <Resource Include="Assets\splash-studio-base*.png" />
     <!-- The title bar draws the same lockup file without depending on the app module. -->
     <Compile Include="..\ErkS.Studio.App\Ui\SvgIconLoader.cs" Link="SvgIconLoader.cs" />
-    <StudioFluentEmojiAsset Include="..\ErkS.Studio.App\Assets\fluent-*.png" />
+    <StudioFluentEmojiAsset Include="..\ErkS.Studio.App\Assets\fluent-*.png;..\ErkS.Studio.App\Assets\erks-emoji-*.png" />
   </ItemGroup>
 
   <!-- DevMod marker: lets the running host find the source checkout so
