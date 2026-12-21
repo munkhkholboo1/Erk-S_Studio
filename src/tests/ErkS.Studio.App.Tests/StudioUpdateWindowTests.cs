@@ -65,6 +65,26 @@ public sealed class StudioUpdateWindowTests
     [Fact]
     public async Task ASTOPPEDDownloadGoesOnFromWhereItStoppedAndIsStillVerified()
     {
+        if (!StudioReleaseInfo.IsDevelopmentBuild)
+        {
+            // A released Studio never downloads over plain HTTP, and the local test server can only
+            // speak HTTP: in a release build check that refusal instead of the resume.
+            using var released = new StudioUpdateService();
+            await Assert.ThrowsAsync<InvalidOperationException>(() => released.DownloadAsync(
+                new StudioUpdateLatestResponse
+                {
+                    IsUpdateAvailable = true,
+                    ProductCode = "ErkS.Studio",
+                    Version = "0.0.0-test",
+                    ServerUrl = "http://127.0.0.1:9",
+                    DownloadUrl = "/updates/ErkS.Studio/ErkS_Studio_test.exe",
+                    Sha256 = new string('0', 64),
+                },
+                new Immediate(_ => { }),
+                CancellationToken.None));
+            return;
+        }
+
         byte[] release = new byte[3_000_000];
         new Random(7).NextBytes(release);
         string version = "0.0.0-test" + Guid.NewGuid().ToString("N")[..8];
