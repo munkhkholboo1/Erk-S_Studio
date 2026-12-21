@@ -41,6 +41,15 @@
     <None Include="contracts\**\*.md" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
+  <!--
+    Same test as ErkS.Platform.Pdf.csproj: the shared album merge is there only
+    when the server repository sits beside this one. Tests that call it are
+    built only then, so a checkout of this repository alone (CI) still builds.
+  -->
+  <PropertyGroup Condition="Exists('$(MSBuildThisFileDirectory)..\..\..\..\Erk-S-Server\src\Shared\ErkS.AlbumMerge\AlbumComponentMerge.cs')">
+    <DefineConstants>$(DefineConstants);ERKS_ALBUM_MERGE</DefineConstants>
+  </PropertyGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\..\src\ErkS.Studio.App\ErkS.Studio.App.csproj" />
   </ItemGroup>
